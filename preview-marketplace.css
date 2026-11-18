@@ -1,0 +1,104 @@
+/* Approved banners and catalog. Hero and other pages keep their existing styles. */
+.marketplace-content { padding: 40px 0 32px; background: #fffaf4; }
+.marketplace-content > .duo-promo,
+.marketplace-content > .featured { width: min(1464px,93%); margin-inline: auto; }
+.marketplace-content .duo-promo { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; margin-top: 0; padding: 0; min-height: 0; overflow: visible; }
+.marketplace-content .promo { min-height: 344px; border-radius: 28px; }
+.marketplace-content .promo > img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; z-index: -2; mask-image: none; -webkit-mask-image: none; }
+.marketplace-content .promo-meat { background: #981b1b; }
+.marketplace-content .promo-meat::after { background: linear-gradient(90deg,#981b1b55,transparent 72%); }
+.marketplace-content .promo-dairy { background: #f4e5cf; }
+.marketplace-content .promo-copy,
+.marketplace-content .promo-dairy .promo-copy { margin: 0; padding: 32px 42px; width: 65%; }
+.marketplace-content .promo .eyebrow { font-size: 14px; letter-spacing: 1.7px; line-height: 1.4; font-weight: 700; white-space: nowrap; }
+.marketplace-content .promo-meat .eyebrow { color: #fff6e7; }
+.marketplace-content .promo-dairy .eyebrow { color: #a71e18; }
+.marketplace-content .promo-copy h2 { font-size: clamp(34px,3.2vw,53px); font-weight: 700; line-height: 1.02; letter-spacing: -1.3px; margin: 16px 0 18px; }
+.marketplace-content .promo-meat h2 { color: #fff7e9; }
+.marketplace-content .promo-copy p:not(.eyebrow) { font-size: clamp(14px,1.15vw,18px); line-height: 1.45; margin: 0 0 22px; }
+.marketplace-content .promo-copy .btn { min-height: 48px; padding-inline: 25px; gap: 18px; font-size: 16px; font-weight: 700; }
+.marketplace-content .promo-copy .btn svg { width: 21px; height: 21px; }
+.marketplace-content .promo-dairy .btn { border-color: #b52922; color: #a51f18; background: #fffaf2d9; }
+.marketplace-content .featured { padding-top: 40px; scroll-margin-top: 24px; }
+.marketplace-content .featured-header { flex-direction: row; align-items: center; margin-bottom: 22px; }
+.marketplace-content .section-header h2 { font-size: clamp(32px,3.2vw,52px); font-weight: 700; line-height: 1.15; letter-spacing: -1.5px; color: #2b190e; }
+.marketplace-content .view-all { flex: none; display: inline-flex; align-items: center; gap: 18px; border: 0; background: none; padding: 8px 0; color: #ad201b; font-size: 18px; font-weight: 700; }
+.marketplace-content .view-all:hover { text-decoration: underline; }
+.marketplace-content .filter-tabs { margin: 0 0 26px; gap: 16px; flex-wrap: wrap; overflow: visible; }
+.marketplace-content .filter-tabs button { flex: none; border: 1px solid #ddbaa0; border-radius: 999px; background: #fff7ec; color: #35261e; padding: 12px 30px; font-size: 16px; min-height: 46px; }
+.marketplace-content .filter-tabs button.active { background: #ac1b18; border-color: #ac1b18; color: white; font-weight: 700; }
+.marketplace-content .filter-tabs button:hover { box-shadow: 0 3px 10px #7d452414; }
+.marketplace-content .product-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 24px; align-items: stretch; }
+.marketplace-content .product-card { border: 1px solid #f3e3d6; background: #fffcf8; border-radius: 22px; box-shadow: 0 6px 18px #8a4a2212; display: flex; flex-direction: column; }
+.marketplace-content .product-photo { height: auto; aspect-ratio: 1.9; flex: none; }
+.marketplace-content .product-photo img { object-fit: cover; }
+.marketplace-content .favorite { top: 12px; right: 12px; width: 40px; height: 40px; background: #fffdf8; box-shadow: 0 2px 7px #24170f1a; }
+.marketplace-content .favorite svg { width: 23px; height: 23px; }
+.marketplace-content .product-info { flex: 1; display: flex; flex-direction: column; padding: 16px 20px 18px; }
+.marketplace-content .product-title { font-size: clamp(16px,1.4vw,21px); line-height: 1.3; font-weight: 700; margin: 0 0 8px; min-height: 0; }
+.marketplace-content .price { font-size: clamp(22px,1.8vw,29px); color: #b01e1a; margin-bottom: 10px; }
+.marketplace-content .product-meta { justify-content: flex-start; flex-wrap: wrap; font-size: 13px; gap: 8px 15px; padding-bottom: 16px; color: #66564a; }
+.marketplace-content .product-meta span + span { border: 0; padding: 0; }
+.marketplace-content .product-footer { margin-top: auto; border-color: #e9d7c8; padding-top: 13px; gap: 12px; flex-wrap: nowrap; }
+.marketplace-content .seller-avatar { width: 42px; height: 42px; font-size: 14px; background: #eddbc5; color: #38291c; }
+.marketplace-content .seller-name span { font-size: 15px; font-weight: 500; }
+.marketplace-content .seller-name small { font-size: 10px; }
+.marketplace-content .details-link { flex: none; width: 42px; height: 42px; padding: 0; margin: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: #f9e9df; color: #b12019; }
+.marketplace-content .details-link:hover { background: #f2d6c5; }
+.marketplace-content .prototype-note { margin-top: 20px; font-size: 13px; line-height: 1.5; color: #8b7463; font-style: italic; }
+.marketplace-content .active-filter { padding: 13px 16px; font-size: 14px; }
+.marketplace-content .empty-state { min-height: 250px; }
+@media (max-width: 1100px) {
+  .marketplace-content .promo-copy,
+  .marketplace-content .promo-dairy .promo-copy { padding: 28px; width: 75%; }
+  .marketplace-content .promo-copy h2 { font-size: 38px; }
+  .marketplace-content .promo { min-height: 320px; }
+  .marketplace-content .promo-copy .btn { padding-inline: 20px; font-size: 14px; }
+  .marketplace-content .product-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .marketplace-content .product-title { font-size: 21px; }
+  .marketplace-content .price { font-size: 27px; }
+}
+@media (max-width: 800px) {
+  .marketplace-content { padding-top: 24px; }
+  .marketplace-content .duo-promo { grid-template-columns: 1fr; gap: 18px; }
+  .marketplace-content .promo { min-height: 310px; }
+  .marketplace-content .promo-copy,
+  .marketplace-content .promo-dairy .promo-copy { width: 65%; }
+  .marketplace-content .promo-copy h2 { font-size: 43px; }
+  .marketplace-content .promo-copy p:not(.eyebrow) { font-size: 16px; }
+  .marketplace-content .featured-header { gap: 16px; }
+  .marketplace-content .view-all { font-size: 14px; gap: 8px; }
+  .marketplace-content .filter-tabs { gap: 10px; }
+  .marketplace-content .filter-tabs button { font-size: 14px; padding: 10px 22px; }
+  .marketplace-content .product-grid { gap: 18px; }
+  .marketplace-content .product-info { padding: 15px; }
+  .marketplace-content .product-title { font-size: 18px; }
+  .marketplace-content .price { font-size: 24px; }
+  .marketplace-content .seller-name span { font-size: 13px; }
+}
+@media (max-width: 560px) {
+  .marketplace-content > .duo-promo,
+  .marketplace-content > .featured { width: calc(100% - 32px); }
+  .marketplace-content .promo { border-radius: 23px; min-height: 330px; }
+  .marketplace-content .promo > img { object-position: 62% center; }
+  .marketplace-content .promo-meat::after { background: linear-gradient(90deg,#941b1bef,#941b1ba6 50%,transparent 100%); }
+  .marketplace-content .promo-dairy::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#f4e5cff0,#f4e5cfb3 50%,transparent); }
+  .marketplace-content .promo-copy,
+  .marketplace-content .promo-dairy .promo-copy { padding: 26px 24px; width: 95%; }
+  .marketplace-content .promo .eyebrow { font-size: 11px; letter-spacing: 1.4px; }
+  .marketplace-content .promo-copy h2 { font-size: 37px; max-width: 250px; margin: 15px 0; }
+  .marketplace-content .promo-copy p:not(.eyebrow) { font-size: 14px; }
+  .marketplace-content .promo-copy .btn { min-height: 44px; font-size: 14px; padding-inline: 20px; }
+  .marketplace-content .featured { padding-top: 32px; }
+  .marketplace-content .featured-header { align-items: flex-start; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+  .marketplace-content .section-header h2 { font-size: 32px; letter-spacing: -1px; }
+  .marketplace-content .filter-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 7px; margin-bottom: 20px; scrollbar-width: thin; }
+  .marketplace-content .filter-tabs button { padding-inline: 20px; }
+  .marketplace-content .product-grid { grid-template-columns: 1fr; gap: 22px; }
+  .marketplace-content .product-info { padding: 18px 20px; }
+  .marketplace-content .product-title { font-size: 21px; }
+  .marketplace-content .price { font-size: 28px; }
+  .marketplace-content .product-meta { font-size: 14px; }
+  .marketplace-content .seller-name span { font-size: 15px; }
+  .marketplace-content .prototype-note { font-size: 12px; }
+}
