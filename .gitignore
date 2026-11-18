@@ -5,3 +5,8 @@ build/
 .env
 .env.local
 .vercel/
+test-results/
+
+.wrangler/
+.dev.vars
+.dev.vars.*

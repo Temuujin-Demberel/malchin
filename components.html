@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="mn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>МАЛЧИН · Component lab</title>
+<link rel="stylesheet" href="/src/tokens/primitives.css"><link rel="stylesheet" href="/src/tokens/brand.css"><link rel="stylesheet" href="/src/tokens/semantic.css"><link rel="stylesheet" href="/src/tokens/components.css">
+<style>body{font-family:var(--font-body);background:var(--color-bg-default);color:var(--color-txt-default);max-width:960px;margin:40px auto;padding:20px}button{padding:12px;border-radius:12px;cursor:pointer}mc-product-card{max-width:350px}section{margin-block:32px}.filter-tabs{display:flex;gap:12px;flex-wrap:wrap}.filter-tabs .active{background:var(--color-primary);color:white}pre{white-space:pre-wrap;padding:20px;background:var(--color-bg-light)}.lab-theme{--color-primary:var(--color-brand-green);--product-card-bg:var(--color-green-0)}.lab-theme .filter-tabs button{border:3px solid var(--color-green-5)}.lab-theme button.title{color:magenta}mc-product-card::part(price){font-weight:800}</style></head>
+<body><h1>МАЛЧИН — компонентын лаборатори</h1><p>Энэ хуудас хөгжүүлэгчид зориулсан. <a href="/">Дэлгүүр рүү →</a></p>
+<section><h2>Shadow DOM + CSS custom properties</h2><p>Гаднах <code>button.title</code> дүрэм картын дотор нөлөөлөхгүй. Харин <code>--product-card-bg</code>, <code>--color-primary</code> болон <code>::part(price)</code> нөлөөлнө.</p><button id="theme">Брэнд өнгө солих</button> <button id="favorite">favorite attribute солих</button> <button id="compact">compact property солих</button><mc-product-card></mc-product-card></section>
+<section><h2>Light DOM — гаднах CSS нөлөөлнө</h2><mc-category-tabs value="all"></mc-category-tabs></section>
+<section><h2>Hooks: useState / useEffect</h2><div id="counter"></div></section>
+<section><h2>Signals: createSignal / createEffect</h2><button id="signal">Signal +1</button><output id="signal-output"></output></section>
+<section><h2>CustomEvent</h2><pre id="events" aria-live="polite">Компонент дээр дарж event detail хараарай.</pre></section>
+<script type="module" src="/src/app/component-lab.js"></script></body></html>

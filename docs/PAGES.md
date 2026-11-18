@@ -1,0 +1,43 @@
+# Pages and approved-design boundary
+
+The approved landing page is preserved in `index.html`, using the unchanged `preview.css`, `preview-homepage.css` and `preview-marketplace.css`. Its original artwork, text, spacing, cards, banners, colors and responsive rules are retained. Only navigation targets and event wiring change to open the new pages. The original `preview.html` remains the read-only visual baseline for regression checks. Asset URLs in the active HTML use Vite's public `/images/` paths.
+
+New route styles are scoped to `.subpage-shell` and `.page-content` in `src/pages.css`. Tokens must not redefine the landing page's original `--red`, `--cream`, `--text` and related aliases. This prevents new component themes from changing the approved design.
+
+| Route | Behavior |
+| --- | --- |
+| `#/` | Approved landing page; existing category tabs and hearts work |
+| `#/products` | Full catalog with live Mongolian autocomplete, category/location/maximum-price filters and price sorting |
+| `#/products/1` | Product details, seller summary, save action and fulfillment choice |
+| `#/saved` | Saved products with the same search and filters; IDs persist in this browser |
+| `#/orders` | Empty state or local order drafts; drafts can be removed and survive reload |
+| `#/sell` | Seller form with required fields, eight-digit phone validation and a focused completion message |
+| `#/how-it-works` | Existing landing-page instructions |
+
+These are full page views, not modal overlays. Browser Back/Forward, direct links and reload work. Unknown routes/products recover to the catalog. Search replaces query history while typing, and the input stays mounted to preserve focus, caret and IME composition.
+
+The data adapter still contains four sample listings. Orders are explicitly local drafts, not sent to sellers. Registration validates a demonstration form without creating an account or persisting personal information. No Supabase credentials or production backend were present in this selected prototype. The separate Next.js/Supabase project was not modified.
+
+## Run, review and apply
+
+Changes are already applied to `D:\repos\malchin-website-source\malchin-figma-code` on branch `codex/js-framework-components`. Nothing has been committed, pushed or deployed.
+
+```powershell
+cd D:\repos\malchin-website-source\malchin-figma-code
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite and use the navigation links, or append `/#/products`. For a production preview run `npm run build` then `npm run preview`. Publish the generated `dist/` directory with a static host. Hash routes require no server rewrite configuration.
+
+Review changes in VS Code Source Control, including untracked new files. `git diff` shows edits to tracked files; `git status --short` also lists added framework, components, tokens, pages, docs and tests. Previous React entry files remain in `legacy-react/` for reference. The active runtime is plain JavaScript; Vite is only a build/dev tool.
+
+```powershell
+npm test
+npm run build
+# While the dev server is running:
+$env:BASE_URL='http://127.0.0.1:5175'
+npm run test:browser
+```
+
+Browser checks use installed Microsoft Edge on Windows. Set `BROWSER_EXECUTABLE` for another installation. Results and desktop/mobile screenshots are written to ignored `test-results/`.
