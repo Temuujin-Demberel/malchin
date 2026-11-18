@@ -28,10 +28,10 @@ const categories: Array<{ id: CategoryKey; title: string; description: string }>
 
 // Demonstration content for the design prototype; replace with Supabase results.
 const products: Product[] = [
-  { id: 1, title: 'Үхрийн мах (бүтэн)', price: 2800000, weight: '450–500 кг', location: 'Хөвсгөл', category: 'cow', image: 'product-beef.webp', seller: 'Бат-Эрдэнэ', initials: 'БЭ', note: 'Малчны өөрийн үхэр · Бүтнээр авах боломжтой' },
-  { id: 2, title: 'Хонины мах (хагас)', price: 950000, weight: '120–150 кг', location: 'Архангай', category: 'sheep', image: 'product-lamb.webp', seller: 'Ганболд', initials: 'Г', note: 'Малчны өөрийн мал · Хагас сонголттой' },
-  { id: 3, title: 'Адууны мах (хагас)', price: 1600000, weight: '250–300 кг', location: 'Төв', category: 'horse', image: 'product-horse.webp', seller: 'Энхтөр', initials: 'Э', note: 'Малчны өөрийн мал · Өвлийн идэш' },
-  { id: 4, title: 'Ааруул (цагаан)', price: 25000, weight: '1 кг', location: 'Баянхонгор', category: 'dairy', image: 'product-aaruul.webp', seller: 'Саранзаяа', initials: 'С', note: 'Сүү, цагаан идээ · Загвар бүтээгдэхүүн' },
+  { id: 1, title: 'Үхрийн мах (бүтэн)', price: 2800000, weight: '450–500 кг', location: 'Хөвсгөл', category: 'cow', image: 'marketplace/product-beef.webp', seller: 'Бат-Эрдэнэ', initials: 'БЭ', note: 'Малчны өөрийн үхэр · Бүтнээр авах боломжтой' },
+  { id: 2, title: 'Хонины мах (хагас)', price: 950000, weight: '120–150 кг', location: 'Архангай', category: 'sheep', image: 'marketplace/product-lamb.webp', seller: 'Ганболд', initials: 'Г', note: 'Малчны өөрийн мал · Хагас сонголттой' },
+  { id: 3, title: 'Адууны мах (хагас)', price: 1600000, weight: '250–300 кг', location: 'Төв', category: 'horse', image: 'marketplace/product-horse.webp', seller: 'Энхтөр', initials: 'Э', note: 'Малчны өөрийн мал · Өвлийн идэш' },
+  { id: 4, title: 'Ааруул (цагаан)', price: 25000, weight: '1 кг', location: 'Баянхонгор', category: 'dairy', image: 'marketplace/product-aaruul.webp', seller: 'Саранзаяа', initials: 'С', note: 'Сүү, цагаан идээ · Загвар бүтээгдэхүүн' },
 ];
 
 function Icon({ name, size = 20, className = '', filled = false }: { name: IconName; size?: number; className?: string; filled?: boolean }) {
@@ -120,20 +120,20 @@ function CategoryStrip({ active, onPick }: { active: CategoryKey; onPick: (categ
 function DuoPromo({ onCategory }: { onCategory: (value: CategoryKey) => void }) {
   return <section className="duo-promo" aria-label="Мах болон сүү цагаан идээ">
     <div className="promo promo-meat">
-      <img src={ASSETS + 'promo-meat.webp'} alt="Үхэр, хонины шинэ махан бүтээгдэхүүн" loading="lazy" />
+      <img src={ASSETS + 'marketplace/banner-meat.webp'} alt="Үхэр, хонины шинэ махан бүтээгдэхүүн" loading="lazy" />
       <div className="promo-copy">
         <p className="eyebrow light">МАЛЧНААС ШУУД</p>
         <h2>Мах, өвлийн<br/>идэш</h2>
-        <p>Малчид өөрийн малаа шууд<br/>борлуулж байна. Шинэ, чанартай,<br/>байгалийн гаралтай.</p>
+        <p>Малчны хотноос таны ширээнд.<br/>Шинэ мах, өвлийн идэш.</p>
         <button className="btn btn-pale" onClick={() => { onCategory('all'); document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' }); }}>Бүтээгдэхүүн үзэх <Icon name="arrow" size={16}/></button>
       </div>
     </div>
     <div className="promo promo-dairy">
-      <img src={ASSETS + 'promo-dairy.webp'} alt="Монгол сүү, ааруул, цагаан идээ" loading="lazy" />
+      <img src={ASSETS + 'marketplace/banner-dairy.webp'} alt="Монгол сүү, ааруул, цагаан идээ" loading="lazy" />
       <div className="promo-copy">
         <p className="eyebrow">МАЛЧНААС ШУУД</p>
         <h2>Сүү, цагаан<br/>идээ</h2>
-        <p>Малчны өөрийн цагаан идээ.<br/>Цэвэр, байгалийн, шимтэй<br/>бүтээгдэхүүн.</p>
+        <p>Цэвэр сүү, уламжлалт амт.<br/>Малчдын гараар бэлтгэсэн.</p>
         <button className="btn btn-outline" onClick={() => { onCategory('dairy'); document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' }); }}>Бүтээгдэхүүн үзэх <Icon name="arrow" size={16}/></button>
       </div>
     </div>
@@ -144,14 +144,13 @@ function ProductCard({ product, liked, onLike, onDetails }: { product: Product; 
   return <article className="product-card">
     <button className="product-photo" type="button" onClick={onDetails} aria-label={`${product.title} дэлгэрэнгүй`}>
       <img src={ASSETS + product.image} alt={product.title} loading="lazy"/>
-      <span className="source-pill">Малчнаас шууд</span>
     </button>
     <button className={`favorite ${liked ? 'is-liked' : ''}`} aria-label={liked ? 'Хадгалснаас хасах' : 'Хадгалах'} aria-pressed={liked} onClick={onLike}><Icon name="heart" size={17} filled={liked}/></button>
     <div className="product-info">
       <button className="product-title" onClick={onDetails}>{product.title}</button>
       <strong className="price">{new Intl.NumberFormat('en-US').format(product.price)} ₮</strong>
       <div className="product-meta"><span><Icon name="weight" size={15}/>{product.weight}</span><span><Icon name="pin" size={15}/>{product.location}</span></div>
-      <div className="product-footer"><span className="seller-avatar" aria-hidden="true">{product.initials}</span><div className="seller-name"><span>{product.seller}</span><small>Малчин · Загвар</small></div><button className="details-link" onClick={onDetails}>Дэлгэрэнгүй <Icon name="arrow" size={13}/></button></div>
+      <div className="product-footer"><span className="seller-avatar" aria-hidden="true">{product.initials}</span><div className="seller-name"><span>{product.seller}</span><small>Малчин · Загвар</small></div><button className="details-link" onClick={onDetails} aria-label={`${product.title} дэлгэрэнгүй`} title="Дэлгэрэнгүй"><Icon name="arrow" size={22}/></button></div>
     </div>
   </article>;
 }
@@ -170,10 +169,11 @@ function Featured({ active, onCategory, onDetails, search, onSearch }: { active:
   return <section className="featured container" id="products" aria-labelledby="featured-heading">
     <div className="section-header featured-header">
       <h2 id="featured-heading">Онцлох бүтээгдэхүүн</h2>
+      <button className="view-all" onClick={() => { onCategory('all'); setOnlySaved(false); onSearch(''); }}>Бүгдийг үзэх <Icon name="arrow" size={23}/></button>
+    </div>
       <div className="filter-tabs" role="group" aria-label="Бүтээгдэхүүний ангилал">
         {tabs.map(tab => <button key={tab.value} className={active === tab.value ? 'active' : ''} onClick={() => { onCategory(tab.value); setOnlySaved(false); }} aria-pressed={active === tab.value}>{tab.label}</button>)}
       </div>
-    </div>
     {(search || onlySaved) && <div className="active-filter"><span>{onlySaved ? 'Хадгалсан бүтээгдэхүүн' : `“${search}” хайлтын үр дүн`}</span><button onClick={() => { onSearch(''); setOnlySaved(false); onCategory('all'); }}>Цэвэрлэх ×</button></div>}
     <div className="product-grid">
       {filtered.map(product => <ProductCard key={product.id} product={product} liked={favorites.includes(product.id)} onLike={() => setFavorites(prev => prev.includes(product.id) ? prev.filter(id => id !== product.id) : [...prev, product.id])} onDetails={() => onDetails(product)}/>)}
@@ -233,7 +233,7 @@ export default function App() {
   const [search, setSearch] = useState('');
   useEffect(() => { document.body.style.overflow = (productModal || sellerOpen || searchOpen) ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [productModal, sellerOpen, searchOpen]);
   return <>
-    <main><div className="homepage-intro"><Header onSeller={() => setSellerOpen(true)} onSearch={() => setSearchOpen(true)}/><Hero onSeller={() => setSellerOpen(true)}/><CategoryStrip active={activeCategory} onPick={setActiveCategory}/></div><DuoPromo onCategory={setActiveCategory}/><Featured active={activeCategory} onCategory={setActiveCategory} onDetails={setProductModal} search={search} onSearch={setSearch}/><HowItWorks/></main>
+    <main><div className="homepage-intro"><Header onSeller={() => setSellerOpen(true)} onSearch={() => setSearchOpen(true)}/><Hero onSeller={() => setSellerOpen(true)}/><CategoryStrip active={activeCategory} onPick={setActiveCategory}/></div><div className="marketplace-content"><DuoPromo onCategory={setActiveCategory}/><Featured active={activeCategory} onCategory={setActiveCategory} onDetails={setProductModal} search={search} onSearch={setSearch}/></div><HowItWorks/></main>
     <Footer onSeller={() => setSellerOpen(true)}/>
     {productModal && <ProductModal product={productModal} onClose={() => setProductModal(null)}/>}
     {sellerOpen && <SellerModal onClose={() => setSellerOpen(false)}/>}
