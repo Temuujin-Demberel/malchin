@@ -41,6 +41,6 @@ Card parts: `card`, `title`, `price`, `favorite`. Dialog part: `panel`. CSS cust
 
 Every committed input event updates the shared query and the visible product list. Matching is case-insensitive, Unicode-normalized, and includes product title, seller and location. Multiple words must all match. The popup contains up to six product names by default. Arrow keys select an option; Enter selects it or submits the typed query; Escape closes suggestions; Tab dismisses the popup normally. Composition events avoid premature changes while entering text with an IME. Input focus and caret survive result updates. User text is never inserted as HTML.
 
-The current adapter is synchronous local data. For a future network API, use cancellation/request IDs, a small debounce, loading/error states and server-side limits; never allow an old response to overwrite newer results.
+The Catalog module loads D1 data through its abortable API adapter. Search then matches that browser snapshot synchronously through a shared pure matching utility. Generic components do not import feature state. If search later moves to the server, add cancellation and server-side result limits.
 
 References: [MDN custom elements](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements), [WAI-ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).

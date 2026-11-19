@@ -1,5 +1,5 @@
 import { define, emit, upgradeProperties } from '../framework/index.js';
-import { money } from '../app/catalog.js';
+import { money } from '../shared/format.js';
 import { styleShadow, baseCSS, heart, arrow } from './shared.js';
 
 export class ProductCard extends HTMLElement {

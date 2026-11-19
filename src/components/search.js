@@ -1,5 +1,6 @@
 import { define, el, emit, upgradeProperties } from '../framework/index.js';
-import { searchProducts } from '../app/catalog.js';
+import {matchItems} from '../shared/search.js';
+const searchProducts=(query,items)=>matchItems(query,items,p=>`${p.title} ${p.seller} ${p.location}`);
 import { styleShadow, baseCSS } from './shared.js';
 let nextId=0;
 

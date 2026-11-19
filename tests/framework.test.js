@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {createSignal,createEffect,flush,untrack} from '../src/framework/reactivity.js';
 import {createScope,useState,useEffect} from '../src/framework/hooks.js';
 import {createRouter} from '../src/framework/router.js';
-import {searchProducts} from '../src/app/catalog.js';
+import {searchProducts as search} from '../src/modules/catalog/client/index.js';
+import {products} from './fixtures/catalog.js';
+const searchProducts=query=>search(query,products);
 
 test('signals batch writes, skip equal values, and remove stale dependencies',()=>{
   const [choose,setChoose]=createSignal(true),[a,setA]=createSignal(1),[b,setB]=createSignal(20);const seen=[];

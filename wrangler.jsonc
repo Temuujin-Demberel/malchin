@@ -4,6 +4,20 @@
   "compatibility_date": "2026-11-18",
   "workers_dev": true,
   "assets": {
-    "directory": "./dist"
-  }
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api",
+      "/api/*"
+    ]
+  },
+  "main": "worker/index.js",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "malchin-catalog",
+      "database_id": "2ea0a748-e7a4-482b-856b-6ee08ea56ad6",
+      "migrations_dir": "migrations"
+    }
+  ]
 }
