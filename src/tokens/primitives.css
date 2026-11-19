@@ -1,0 +1,21 @@
+/* 1. Primitives: raw values belong here, not inside components. */
+:root {
+  --color-red-0:#fff1ed; --color-red-1:#ffe0d8; --color-red-2:#ffc2b3; --color-red-3:#ef9480; --color-red-4:#d85c46; --color-red-5:#cb2818; --color-red-6:#ad292d; --color-red-7:#ac1b18; --color-red-8:#851b1c; --color-red-9:#581312;
+  --color-dark-0:#21170f; --color-dark-1:#35261e; --color-dark-2:#66564a; --color-dark-3:#8b7463;
+  --color-light-0:#ffffff; --color-light-1:#fffdf9; --color-light-2:#fffaf4; --color-light-3:#fff3e7; --color-light-4:#f9eade;
+  --color-green-0:#edf4e9; --color-green-5:#4c6447; --color-green-9:#285632;
+  --color-warm-1:#f3e3d6; --color-warm-2:#e9d7c8; --color-warm-3:#ddbaa0;
+  --font-sans:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+  --font-serif:Georgia,'Times New Roman',serif;
+  --weight-regular:400; --weight-medium:500; --weight-semibold:600; --weight-bold:700;
+  --space-0:0; --space-1:.25rem; --space-2:.5rem; --space-3:.75rem; --space-4:1rem; --space-5:1.25rem; --space-6:1.5rem; --space-8:2rem; --space-10:2.5rem; --space-12:3rem; --space-16:4rem;
+  --font-size-xs:.75rem; --font-size-sm:.875rem; --font-size-md:1rem; --font-size-lg:1.125rem; --font-size-xl:1.3125rem; --font-size-2xl:1.75rem;
+  --font-size-fluid-heading:clamp(2rem,3.2vw,3.25rem); --font-size-fluid-hero:clamp(3.125rem,4.7vw,5.5rem);
+  --line-tight:1.15; --line-normal:1.5;
+  --radius-0:0; --radius-1:.25rem; --radius-2:.5rem; --radius-3:.75rem; --radius-4:1rem; --radius-5:1.375rem; --radius-6:1.75rem; --radius-9:999px;
+  --border-width-0:0; --border-width-1:1px; --border-width-2:2px; --border-width-3:3px;
+  --duration-fast:120ms; --duration-normal:220ms;
+  --shadow-sm:0 2px 7px #24170f1a; --shadow-md:0 6px 18px #8a4a2212; --shadow-lg:0 18px 50px #24170f26;
+  --width-content:1464px; --width-dialog:570px; --height-control:46px;
+  --layer-header:20; --layer-dialog:50;
+}
