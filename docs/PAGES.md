@@ -1,6 +1,6 @@
 # Pages and approved-design boundary
 
-The approved landing page is preserved in `index.html`, using the unchanged `preview.css`, `preview-homepage.css` and `preview-marketplace.css`. Its original artwork, text, spacing, cards, banners, colors and responsive rules are retained. Only navigation targets and event wiring change to open the new pages. The original `preview.html` remains the read-only visual baseline for regression checks. Asset URLs in the active HTML use Vite's public `/images/` paths.
+The approved landing page is preserved in `index.html`, using the unchanged `preview.css`, `preview-homepage.css` and `preview-marketplace.css`. Its original artwork, text, spacing, cards, banners, colors and responsive rules are retained. Only navigation targets and event wiring change to open the new pages. The current approved `index.html` with application rendering disabled is the visual baseline; `preview.html` remains a historical reference. Asset URLs in the active HTML use Vite's public `/images/` paths.
 
 New route styles are scoped to `.subpage-shell` and `.page-content` in `src/pages.css`. Tokens must not redefine the landing page's original `--red`, `--cream`, `--text` and related aliases. This prevents new component themes from changing the approved design.
 
@@ -45,3 +45,5 @@ npm run test:browser
 ```
 
 Browser checks use installed Microsoft Edge on Windows. Set `BROWSER_EXECUTABLE` for another installation. Results and desktop/mobile screenshots are written to ignored `test-results/`.
+
+Page renderers and business state belong to feature modules. See [modular-monolith architecture](ARCHITECTURE.md).

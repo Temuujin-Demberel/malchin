@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createSignal,createEffect,flush,untrack} from '../src/framework/reactivity.js';
 import {createScope,useState,useEffect} from '../src/framework/hooks.js';
 import {createRouter} from '../src/framework/router.js';
-import {searchProducts as search} from '../src/app/catalog.js';
+import {searchProducts as search} from '../src/modules/catalog/client/index.js';
 import {products} from './fixtures/catalog.js';
 const searchProducts=query=>search(query,products);
 

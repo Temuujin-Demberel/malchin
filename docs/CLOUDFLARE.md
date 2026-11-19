@@ -50,3 +50,7 @@ The remote `malchin-catalog` database contains four sample products and four sam
 For GitHub automatic builds, keep build command `npm run build` and set deploy command to `npm run deploy:worker`. The build token must have D1 edit access for migrations. The initial schema is already applied, so the existing `npx wrangler deploy` works for this version, but does not apply future migrations. These dashboard settings were not changed by this task: the current Wrangler login cannot access the Builds API (403).
 
 Merge the `codex/d1-catalog` branch into `main` to retain this integration in subsequent automatic deployments. See [D1 setup and maintenance](D1.md) and [verification](VERIFICATION.md).
+
+## Modular-monolith release — 19 November 2026
+
+Version `2dc1a231-0250-4c85-b30c-116337775dba` reorganizes the existing application into bounded feature modules. It still deploys one Worker with static assets and one D1 binding. No schema migration is required. `npm run build` now checks architectural boundaries before bundling; the Cloudflare build/deploy commands remain the same. See [architecture](ARCHITECTURE.md).

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
 import {handleAPI} from '../worker/index.js';
-import {loadCatalog,products} from '../src/app/catalog.js';
+import {loadCatalog,getProducts} from '../src/modules/catalog/client/index.js';
 
 /** SQLite exercises real SQL/constraints; Wrangler/browser checks exercise the D1 runtime. */
 function database(){
@@ -41,11 +41,12 @@ test('API rejects malformed pagination and fails closed when D1 is unavailable',
 });
 test('Client publishes only a complete valid API snapshot and preserves last state on failure',async()=>{
  const {db,env}=database();try{
-  await loadCatalog({fetcher:url=>handleAPI(req(url),env)});assert.equal(products.length,4);
-  const before=JSON.stringify(products);
-  await assert.rejects(loadCatalog({fetcher:async()=>new Response('unavailable',{status:503})}),/catalog_unavailable/);assert.equal(JSON.stringify(products),before);
+  const loaded=await loadCatalog({fetcher:url=>handleAPI(req(url),env)});assert.equal(getProducts().length,4);
+  loaded.pop();assert.equal(getProducts().length,4);assert.throws(()=>{loaded[0].price=1},TypeError);
+  const before=JSON.stringify(getProducts());
+  await assert.rejects(loadCatalog({fetcher:async()=>new Response('unavailable',{status:503})}),/catalog_unavailable/);assert.equal(JSON.stringify(getProducts()),before);
   await assert.rejects(loadCatalog({fetcher:async()=>Response.json({products:[],nextCursor:0})}),/invalid_cursor/);
   const abort=new AbortController();abort.abort();await assert.rejects(loadCatalog({signal:abort.signal,fetcher:url=>handleAPI(req(url),env)}),{name:'AbortError'});
-  db.exec('DELETE FROM products');await loadCatalog({fetcher:url=>handleAPI(req(url),env)});assert.equal(products.length,0);
+  db.exec('DELETE FROM products');await loadCatalog({fetcher:url=>handleAPI(req(url),env)});assert.equal(getProducts().length,0);
  }finally{db.close()}
 });

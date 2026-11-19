@@ -30,3 +30,17 @@ Limitations: four sample listings; orders are local drafts, registration is a fo
 - Landing CSS and artwork were not modified. Database content replaces matching card fields, with no hardcoded catalog fallback on failure.
 
 Latest production Worker version: `852359a1-1c39-4b0d-b92e-2d217bf73e5a`. The API is read-only for visitors; orders remain local drafts and registration remains a demonstration. Catalog administration currently uses authenticated Cloudflare D1 Console/CLI; there is no seller/admin write UI yet.
+
+## Modular monolith — 19 November 2026
+
+The code is organized into Catalog, Sellers, Saved and Orders modules. The browser and Worker are composition roots; business state, renderers and queries belong to their modules. The single Cloudflare deployment and shared D1 schema are retained.
+
+- All 15 unit/integration tests pass, including public-entry imports, runtime/layer boundaries, acyclic business-module dependencies, SQL ownership, immutable catalog snapshots and separate Saved/Orders persistence.
+- `npm run build` passes and now runs the architecture checks automatically. Vite builds 42 modules. The main JavaScript bundle is about 24.6 kB (9.1 kB gzip).
+- Local D1 integration passes: a temporary local product/seller edit reaches API, details and homepage; test data is restored afterward. API validation, visibility, denied writes, outage/retry and empty-catalog behavior pass.
+- The local browser suite passes all nine groups, including exact landing geometry/styles and desktop/mobile screenshot comparisons, search/IME, filters, saved items, draft orders, seller demonstration, route recovery, 25 responsive page/width combinations and component lab. Local search sample: 4.1 ms, not field INP.
+- No changes to approved `index.html`, landing styles, public artwork, database migrations or Wrangler bindings.
+- Local testing encountered a Windows `EPERM` asset-watcher failure and an older Worker on port 8787. Testing the completed build on a fresh isolated Worker at port 8788 resolved the stale-script 404; the application API continued returning valid data.
+- Remote deploy reports no pending migrations. Live D1 API/error/empty-state checks pass without mutating production data. All nine live browser groups pass over validated TLS 1.3; live typing-to-result sample: 2.9 ms (not field INP).
+
+Production Worker version: `2dc1a231-0250-4c85-b30c-116337775dba`. See [architecture](ARCHITECTURE.md) for module contracts and dependency rules.
