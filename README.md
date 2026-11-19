@@ -4,6 +4,10 @@ The approved landing page is preserved. Five additional full pages run on **Malc
 
 ```sh
 npm ci
+npm run db:migrate:local
+npm run build
+npm run dev:api
+# In a second terminal for hot reload:
 npm run dev
 npm test
 npm run build
@@ -20,9 +24,11 @@ Open the URL printed by Vite. Browser verification: start the server, then `npm 
 | `src/tokens/` | Primitives → brand → semantic/context → component token contracts |
 | `src/framework/` | DOM collection helper, signals, effects, hooks and hash router |
 | `src/components/` | Autonomous reusable custom elements |
-| `src/app/catalog.js` | Sample-data/search adapter, separate from views |
+| `src/app/catalog.js` | D1 API client and instant search helpers |
 | `src/app/pages.js` | Catalog, details, saved items, orders and hook-driven seller form |
 | `src/pages.css` | Scoped styles for new pages; approved landing CSS stays unchanged |
+| `worker/index.js` | Public read-only products/sellers API backed by D1 |
+| `migrations/` | Versioned schema and initial sample data |
 | `src/main.js` | App state, routes and event wiring |
 | `components.html` | Developer-only component and theme demonstration |
 | `tests/` | Framework lifecycle and actual browser interaction checks |
@@ -34,10 +40,10 @@ Read [the framework guide](docs/FRAMEWORK.md), [component contracts](docs/COMPON
 
 `#/` · `#/products` · `#/products?category=cow&q=мах` · `#/saved` · `#/products/1` · `#/orders` · `#/sell` · `#/how-it-works`.
 
-Catalog, product, saved, order and seller routes render separate pages with shared navigation and footer. Browser Back/Forward and direct links work. Unknown routes show a recoverable message. Hash routing needs no rewrite rules on a static host. Serve the `dist/` directory after building.
+Catalog, product, saved, order and seller routes render separate pages with shared navigation and footer. Browser Back/Forward and direct links work. Unknown routes show a recoverable message. Hash routing needs no rewrite rules on a static host. The Worker serves `dist/` plus the D1 API; use `npm run deploy` to apply migrations and deploy both.
 
 ## What “real project” means at this stage
 
-This is a structured, tested frontend implementation of the requested JavaScript architecture. **The four listings remain sample data. Seller registration and ordering are still explicitly demonstrations**, with no real accounts, database writes or payments. Favorites persist only as product IDs in this browser. An actual marketplace launch still needs an authenticated backend, validated listings/prices, authorization, order/payment processing and privacy/operational work. The separate Next.js/Supabase repository has not been changed.
+Products and seller profiles are now persisted in Cloudflare D1 and read through the Worker. See [D1 setup, SQL editing and deployment](docs/D1.md). **The four listings remain sample data. Seller registration and ordering are still explicitly demonstrations**, with no real accounts, customer-data writes or payments. Favorites persist only as product IDs in this browser. An actual marketplace launch still needs an authenticated backend, validated listings/prices, authorization, order/payment processing and privacy/operational work. The separate Next.js/Supabase repository has not been changed.
 
 The landing page uses the unchanged approved `preview*.css` files. `preview.html` is the visual regression reference; the active project is `index.html` served by Vite. New pages use tokens and scoped CSS. The browser suite compares original and active landing styles/geometry plus desktop/mobile screenshots, and verifies the new page flows. Read [verification results](docs/VERIFICATION.md).

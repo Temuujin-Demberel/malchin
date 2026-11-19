@@ -13,7 +13,7 @@ npx wrangler login
 npm run deploy
 ```
 
-Approve the Cloudflare login in your own browser. Never put an API token in source code or chat. `npm run deploy` builds the current project, then uploads only `dist/` to the `malchin-website` Worker. Wrangler prints the public `workers.dev` URL when deployment succeeds. No custom domain is required.
+Approve the Cloudflare login in your own browser. Never put an API token in source code or chat. `npm run deploy` builds the current project, applies pending remote D1 migrations, then deploys the API Worker and `dist/` assets to `malchin-website`. Wrangler prints the public `workers.dev` URL when deployment succeeds. No custom domain is required.
 
 Check configuration without publishing:
 
@@ -21,7 +21,7 @@ Check configuration without publishing:
 npm run deploy:check
 ```
 
-The site uses hash routes (`/#/products`, `/#/saved`, etc.). These work on static hosting without server rewrites. This deployment does not add a database, accounts, payment processing or real order submission. Favorites and draft orders remain local to the browser and origin; localhost data will not appear on the deployed domain.
+The site uses hash routes (`/#/products`, `/#/saved`, etc.). These work on static hosting without server rewrites. Products and public seller profiles now use Cloudflare D1 through the Worker API. Accounts, payment processing and real order submission are not implemented. Favorites and draft orders remain local to the browser and origin; localhost data will not appear on the deployed domain.
 
 For later updates, run `npm run deploy` again from this project. The approved landing artwork and styles are unchanged by deployment setup.
 
@@ -42,3 +42,11 @@ node tests/live-browser.js
 ```
 
 Detailed report: `test-results/live/report.json`. Desktop/mobile screenshots are in the same ignored directory.
+
+## D1 deployment — 19 November 2026
+
+The remote `malchin-catalog` database contains four sample products and four sample seller profiles. Migration `0001_catalog.sql` has been applied. The live API exposes public reads only; private sellers and unpublished products are excluded.
+
+For GitHub automatic builds, keep build command `npm run build` and set deploy command to `npm run deploy:worker`. The build token must have D1 edit access for migrations. The initial schema is already applied, so the existing `npx wrangler deploy` works for this version, but does not apply future migrations. These dashboard settings were not changed by this task: the current Wrangler login cannot access the Builds API (403).
+
+Merge the `codex/d1-catalog` branch into `main` to retain this integration in subsequent automatic deployments. See [D1 setup and maintenance](D1.md) and [verification](VERIFICATION.md).

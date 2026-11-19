@@ -1,7 +1,8 @@
 import {$,el,mount,useState,useEffect,createSignal,createEffect} from '../framework/index.js';
-import {products,categories} from './catalog.js';
+import {products,categories,loadCatalog} from './catalog.js';
 import '../components/product-card.js';import '../components/category-tabs.js';
-const card=document.querySelector('mc-product-card');card.product=products[0];
+const card=document.querySelector('mc-product-card');
+loadCatalog().then(()=>{card.product=products[0]}).catch(()=>{$('#events').text('Catalog unavailable. Start the local API with npm run dev:api.')} );
 document.querySelector('mc-category-tabs').items=categories;
 $('#theme').on('click',()=>document.body.classList.toggle('lab-theme'));
 $('#favorite').on('click',()=>card.toggleAttribute('favorite'));

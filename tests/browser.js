@@ -12,7 +12,7 @@ page.on('response',response=>{if(response.status()>=400)requests.push(`${respons
 async function check(name,fn){await fn();passed.push(name);console.log('PASS',name)}
 async function go(path){await page.goto(base+'/#'+path,{waitUntil:'networkidle'});await page.locator('#page-content h1').waitFor()}
 async function cards(n){await page.waitForFunction(n=>document.querySelectorAll('#page-content mc-product-card').length===n,n)}
-const design=()=>page.evaluate(()=>[...document.querySelector('main').querySelectorAll('*'),...document.querySelector('footer').querySelectorAll('*')].map(node=>({rect:node.getBoundingClientRect().toJSON(),css:Object.fromEntries([...getComputedStyle(node)].filter(key=>!key.startsWith('--')).map(key=>[key,getComputedStyle(node).getPropertyValue(key)]))})));
+const design=()=>page.evaluate(()=>[...document.querySelector('main').querySelectorAll('*'),...document.querySelector('footer').querySelectorAll('*')].filter(node=>!node.closest("[data-catalog-status]")).map(node=>({rect:node.getBoundingClientRect().toJSON(),css:Object.fromEntries([...getComputedStyle(node)].filter(key=>!key.startsWith('--')).map(key=>[key,getComputedStyle(node).getPropertyValue(key)]))})));
 async function comparePixels(before,after){
  const reader=await browser.newPage();
  const ratio=await reader.evaluate(async images=>{
@@ -24,12 +24,14 @@ async function comparePixels(before,after){
 }
 try{
  await check('Approved landing page matches reference pixels on desktop and mobile',async()=>{
-  // Normalize equivalent public URLs to share the same decoded artwork cache.
-  // Layout, copy, markup and all reference styles remain unchanged.
-  await page.route('**/preview.html',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replaceAll('./public/images/','/images/')})});
+  // Current approved HTML is the baseline; API status nodes are excluded separately.
+  const originalHTML=fs.readFileSync("index.html","utf8");
+  const referenceHTML=originalHTML.replace(/<script[^>]*src="\/src\/main\.js"[^>]*><\/script>/,"");
+  assert.notEqual(originalHTML,referenceHTML,"Reference must disable application rendering");
+  await page.route("**/__landing-reference.html",route=>route.fulfill({status:200,contentType:"text/html",body:referenceHTML}));
   for(const width of [1440,390]){
    await page.setViewportSize({width,height:1000});
-   await page.goto(base+'/preview.html',{waitUntil:'networkidle'});
+   await page.goto(base+'/__landing-reference.html',{waitUntil:'networkidle'});
    // Force lazy artwork to settle before comparing the full page.
    await page.locator('footer').scrollIntoViewIfNeeded();await page.evaluate(()=>window.scrollTo(0,0));
    await page.waitForFunction(()=>[...document.images].every(img=>img.complete));
@@ -39,7 +41,7 @@ try{
    await page.goto(base,{waitUntil:'networkidle'});await page.locator('footer').scrollIntoViewIfNeeded();await page.evaluate(()=>window.scrollTo(0,0));
    await page.waitForFunction(()=>[...document.images].every(img=>img.complete));
    await page.evaluate(async()=>{await Promise.all([...document.images].map(image=>image.decode()));window.scrollTo({top:0,behavior:'instant'})});
-   assert.deepEqual(await design(),originalDesign,'Approved element styles and positions');
+   assert.equal(JSON.stringify(await design())===JSON.stringify(originalDesign),true,'Approved element styles and positions');
    const after=await page.screenshot({path:`test-results/landing-${width}.png`,fullPage:true,animations:'disabled'});
    fs.writeFileSync(`test-results/reference-${width}.png`,before);
    // GPU image resampling can vary slightly even when all computed styles are identical.

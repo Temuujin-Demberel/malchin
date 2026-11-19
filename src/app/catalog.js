@@ -1,17 +1,28 @@
-/** Local sample adapter. Replace the adapter with a real API; never ship service keys. */
-export const categories = [
-  {id:'all',title:'Бүгд'}, {id:'cow',title:'Үхэр'}, {id:'sheep',title:'Хонь'},
-  {id:'goat',title:'Ямаа'}, {id:'horse',title:'Адуу'}, {id:'camel',title:'Тэмээ'}, {id:'dairy',title:'Цагаан идээ'},
+/** Public catalog adapter. D1 stays behind the Worker; there is no production sample fallback. */
+export const categories=[
+ {id:'all',title:'Бүгд'},{id:'cow',title:'Үхэр'},{id:'sheep',title:'Хонь'},
+ {id:'goat',title:'Ямаа'},{id:'horse',title:'Адуу'},{id:'camel',title:'Тэмээ'},{id:'dairy',title:'Цагаан идээ'},
 ];
-export const products = [
-  {id:1,title:'Үхрийн мах (бүтэн)',price:2800000,weight:'450–500 кг',location:'Хөвсгөл',category:'cow',image:'/images/marketplace/product-beef.webp',seller:'Бат-Эрдэнэ',initials:'БЭ',note:'Малчны өөрийн үхэр · Бүтнээр авах боломжтой'},
-  {id:2,title:'Хонины мах (хагас)',price:950000,weight:'120–150 кг',location:'Архангай',category:'sheep',image:'/images/marketplace/product-lamb.webp',seller:'Ганболд',initials:'ГБ',note:'Малчны өөрийн мал · Хагас сонголттой'},
-  {id:3,title:'Адууны мах (хагас)',price:1600000,weight:'250–300 кг',location:'Төв',category:'horse',image:'/images/marketplace/product-horse.webp',seller:'Энхтөр',initials:'ЭТ',note:'Малчны өөрийн мал · Өвлийн идэш'},
-  {id:4,title:'Ааруул (цагаан)',price:25000,weight:'1 кг',location:'Баянхонгор',category:'dairy',image:'/images/marketplace/product-aaruul.webp',seller:'Саранзаяа',initials:'СЗ',note:'Сүү, цагаан идээ · Загвар бүтээгдэхүүн'},
-];
-export const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase('mn').trim().replace(/\s+/g,' ');
-export function searchProducts(query, items = products) {
-  const words = normalize(query).split(' ').filter(Boolean);
-  return items.filter(item => words.every(word => normalize(`${item.title} ${item.seller} ${item.location}`).includes(word)));
+// Keep one array identity for existing Web Component consumers. Publish only complete loads.
+export const products=[];
+export const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase('mn').trim().replace(/\s+/g,' ');
+export function searchProducts(query,items=products){const words=normalize(query).split(' ').filter(Boolean);return items.filter(item=>words.every(word=>normalize(`${item.title} ${item.seller} ${item.location}`).includes(word)))}
+export const money=value=>`${new Intl.NumberFormat('en-US').format(value)} ₮`;
+function validProduct(p){return p&&Number.isSafeInteger(p.id)&&p.id>0&&Number.isSafeInteger(p.price)&&p.price>=0&&['title','weight','location','category','image','seller','initials','note'].every(key=>typeof p[key]==='string')&&categories.some(c=>c.id===p.category&&c.id!=='all')&&p.image.startsWith('/images/')&&!p.image.includes('..')}
+
+export async function loadCatalog({signal,fetcher=fetch}={}){
+ const rows=[],seen=new Set();let cursor=0;
+ do{
+  const response=await fetcher(`/api/products?limit=100&cursor=${cursor}`,{signal,headers:{Accept:'application/json'},cache:'no-store'});
+  if(!response.ok)throw new Error('catalog_unavailable');
+  const data=await response.json();
+  if(!Array.isArray(data.products)||data.products.length>100||data.products.some(p=>!validProduct(p)))throw new Error('invalid_catalog');
+  for(const p of data.products){if(seen.has(p.id)||p.id<=cursor)throw new Error('invalid_catalog');seen.add(p.id);rows.push(p)}
+  if(rows.length>2000)throw new Error('catalog_too_large');
+  const next=data.nextCursor;
+  if(next!==null&&(!Number.isSafeInteger(next)||next<=cursor||next!==data.products.at(-1)?.id))throw new Error('invalid_cursor');
+  cursor=next;
+ }while(cursor!==null);
+ if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+ products.splice(0,products.length,...rows);return products;
 }
-export const money = value => `${new Intl.NumberFormat('en-US').format(value)} ₮`;
