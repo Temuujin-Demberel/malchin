@@ -15,6 +15,7 @@ const req=(path,method='GET')=>new Request('https://malchin.test'+path,{method})
 test('D1 catalog SQL supports pagination and public seller joins',async()=>{
  const {db,env}=database();try{
   const first=await (await handleAPI(req('/api/products?limit=2'),env)).json();assert.deepEqual(first.products.map(p=>p.id),[1,2]);assert.equal(first.nextCursor,2);assert.equal(first.products[0].seller,'Бат-Эрдэнэ');
+  assert.equal(first.products[0].isSample,1);assert.equal(first.products[0].sellerIsSample,1);
   const second=await (await handleAPI(req('/api/products?limit=2&cursor=2'),env)).json();assert.deepEqual(second.products.map(p=>p.id),[3,4]);assert.equal(second.nextCursor,null);
   const seller=await (await handleAPI(req('/api/sellers/1'),env)).json();assert.equal(seller.seller.location,'Хөвсгөл');assert.equal('phone' in seller.seller,false);
   db.prepare('UPDATE products SET price=? WHERE id=?').run(12345,1);const detail=await (await handleAPI(req('/api/products/1'),env)).json();assert.equal(detail.product.price,12345);

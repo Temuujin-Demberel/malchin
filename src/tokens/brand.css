@@ -1,6 +1,6 @@
 /* 2. Brand: switch these aliases to rebrand the UI without editing a component. */
 :root {
-  --color-brand:var(--color-red-7); --color-brand-light:var(--color-red-0); --color-brand-lighter:var(--color-light-2);
+  --color-brand:var(--color-red-6); --color-brand-light:var(--color-red-0); --color-brand-lighter:var(--color-light-2);
   --color-brand-dark:var(--color-red-8); --color-brand-green:var(--color-green-5);
   --color-primary:var(--color-brand); --color-primary-light:var(--color-brand-light); --color-primary-dark:var(--color-brand-dark);
 }

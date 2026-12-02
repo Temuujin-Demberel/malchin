@@ -1,9 +1,9 @@
-import {$,el,createEffect,createRouter} from './framework/index.js';
-import {findProduct,categories,catalogPage,detailPage,createCatalogResource} from './modules/catalog/client/index.js';
+import {$,el,createEffect,createSignal,createRouter} from './framework/index.js';
+import {getProducts,findProduct,categories,catalogPage,detailPage,createCatalogResource} from './modules/catalog/client/index.js';
 import {createSavedStore,savedPage} from './modules/saved/client/index.js';
 import {createOrdersStore,ordersPage} from './modules/orders/client/index.js';
 import {registrationPage} from './modules/sellers/client/index.js';
-import {money} from './shared/format.js';
+import {money,listingLabel,sellerLabel} from './shared/format.js';
 import {missingPage,breadcrumb,heading} from './shared/ui/page.js';
 import './components/search.js';
 import './components/product-list.js';
@@ -23,20 +23,17 @@ disposers.push(saved.dispose,orders.dispose,catalog.dispose);
 $('.category-card').each((button,index)=>on(button,'click',()=>router.navigate('/products?category='+categories[index+1].id)));
 $('.view-all,.promo-meat .btn').on('click',()=>router.navigate('/products'),{signal:controller.signal});
 $('.promo-dairy .btn').on('click',()=>router.navigate('/products?category=dairy'),{signal:controller.signal});
-$('.seller-header-button,.hero-cta button,.footer-links button').on('click',()=>router.navigate('/sell'),{signal:controller.signal});
+$('.seller-header-button,.hero-cta button').on('click',()=>router.navigate('/sell'),{signal:controller.signal});
 let focusSearch=false;
 $('.header-search').on('click',()=>{focusSearch=true;router.navigate('/products')},{signal:controller.signal});
 const homeCards=[...landing.querySelectorAll('.product-card')];
-homeCards.forEach((card,index)=>{
- const id=index+1;
- for(const button of card.querySelectorAll('.product-photo,.product-title,.details-link'))on(button,'click',()=>router.navigate('/products/'+id));
- on(card.querySelector('.favorite'),'click',()=>api.favorite(id,!favorites().includes(id)));
+homeCards.forEach(card=>{
+ for(const button of card.querySelectorAll('.product-photo,.product-title,.details-link'))on(button,'click',()=>{if(card.dataset.productId)router.navigate('/products/'+card.dataset.productId)});
+ on(card.querySelector('.favorite'),'click',()=>{const id=Number(card.dataset.productId);if(id)api.favorite(id,!favorites().includes(id))});
 });
 const homeTabs=[...landing.querySelectorAll('.filter-tabs button')],homeCategories=['all','cow','sheep','horse','dairy'];
-homeTabs.forEach((button,index)=>on(button,'click',()=>{
- homeTabs.forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active))});
- homeCards.forEach((card,i)=>{const p=findProduct(i+1);card.hidden=!p||(homeCategories[index]!=='all'&&p.category!==homeCategories[index])});
-}));
+const [homeCategory,setHomeCategory]=createSignal('all');
+homeTabs.forEach((button,index)=>on(button,'click',()=>setHomeCategory(homeCategories[index])));
 function closeMenus(){for(const nav of document.querySelectorAll('.main-nav'))nav.classList.remove('is-open');for(const menu of document.querySelectorAll('.mobile-menu'))menu.setAttribute('aria-expanded','false')}
 for(const head of [landing.querySelector('header'),header]){
  const menu=head.querySelector('.mobile-menu'),nav=head.querySelector('nav');
@@ -44,21 +41,26 @@ for(const head of [landing.querySelector('header'),header]){
  on(nav,'click',event=>{if(event.target.closest('a'))closeMenus()});
 }
 on(document,'keydown',event=>{if(event.key==='Escape')closeMenus()});
-disposers.push(createEffect(()=>{const ids=favorites();homeCards.forEach((card,i)=>{const button=card.querySelector('.favorite'),liked=ids.includes(i+1);button.classList.toggle('is-liked',liked);button.setAttribute('aria-pressed',String(liked));button.setAttribute('aria-label',liked?'Хадгалснаас хасах':'Хадгалах');button.querySelector('svg').setAttribute('fill',liked?'currentColor':'none')})}));
-// Keep the approved card markup and icons; refresh only database-backed content.
+// Keep the homepage composition; fill its four slots from the current public catalog.
 const homeGrid=landing.querySelector('.product-grid');
 const homeStatus=el('div',{class:'sample-notice',role:'status',hidden:true,'data-catalog-status':''});homeGrid.before(homeStatus);
 disposers.push(createEffect(()=>{
- const status=catalogStatus();homeStatus.hidden=status!=='error';homeGrid.hidden=status==='error';
+ const status=catalogStatus(),category=homeCategory(),ids=favorites();
+ homeTabs.forEach((tab,index)=>{const active=homeCategories[index]===category;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active))});
+ const featured=status==='ready'?getProducts().filter(p=>category==='all'||p.category===category).slice(0,homeCards.length):[];
+ homeStatus.hidden=status==='ready'&&featured.length>0;homeGrid.hidden=status!=='ready'||!featured.length;
  if(status==='error')homeStatus.replaceChildren(el('p',{text:'Бүтээгдэхүүн ачаалж чадсангүй. Дахин оролдоно уу.'}),el('button',{class:'btn btn-outline',text:'Дахин ачаалах',onclick:refreshCatalog}));
- if(status!=='ready')return;
+ else if(status==='loading')homeStatus.replaceChildren(el('p',{text:'Бүтээгдэхүүн ачаалж байна…'}));
+ else if(!featured.length)homeStatus.replaceChildren(el('p',{text:'Энэ ангилалд бүтээгдэхүүн олдсонгүй.'}),el('a',{class:'btn btn-outline',href:'#/products',text:'Бүх бүтээгдэхүүн'}));
  homeCards.forEach((card,index)=>{
-  const p=findProduct(index+1),category=homeCategories[homeTabs.findIndex(tab=>tab.classList.contains('active'))]||'all';card.hidden=!p||(category!=='all'&&p.category!==category);if(!p)return;
-  for(const [selector,value] of Object.entries({'.product-title':p.title,'.price':money(p.price),'.seller-avatar':p.initials,'.seller-name>span':p.seller}))card.querySelector(selector).textContent=value;
+  const p=featured[index];card.hidden=!p;if(!p){delete card.dataset.productId;return}
+  card.dataset.productId=String(p.id);
+  for(const [selector,value] of Object.entries({'.product-title':p.title,'.price':money(p.price),'.seller-avatar':p.initials,'.seller-name>span':p.seller,'.seller-name small':sellerLabel(p),'.listing-label':listingLabel(p)}))card.querySelector(selector).textContent=value;
   const image=card.querySelector('img');image.src=p.image;image.alt=p.title;
   const meta=card.querySelectorAll('.product-meta>span');
   for(const [node,value] of [[meta[0],p.weight],[meta[1],p.location]]){for(const child of [...node.childNodes])if(child.nodeType===Node.TEXT_NODE)child.remove();node.append(document.createTextNode(value))}
   for(const button of card.querySelectorAll('.product-photo,.details-link'))button.setAttribute('aria-label',p.title+' дэлгэрэнгүй');
+  const button=card.querySelector('.favorite'),liked=ids.includes(p.id);button.classList.toggle('is-liked',liked);button.setAttribute('aria-pressed',String(liked));button.setAttribute('aria-label',liked?'Хадгалснаас хасах':'Хадгалах');button.querySelector('svg').setAttribute('fill',liked?'currentColor':'none');
  });
 }));
 let previousPath,previousViewKey,view={};

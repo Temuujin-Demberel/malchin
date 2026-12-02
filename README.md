@@ -2,7 +2,7 @@
 
 The application is a **modular monolith**: one Cloudflare Worker deployment, one D1 database, and Catalog, Sellers, Saved and Orders modules with explicit public interfaces. See [architecture and module boundaries](docs/ARCHITECTURE.md).
 
-The approved landing page is preserved. Five additional full pages run on **Malchin JS**, a small, dependency-free browser framework in `src/framework/`. React, JSX, TypeScript and Tailwind are not required by the active app. Vite is only a development/build tool. See [pages, design boundaries and run/apply instructions](docs/PAGES.md).
+The landing page and five additional full pages run on **Malchin JS**, a small, dependency-free browser framework in `src/framework/`. Phase 1 unifies typography, redesigns the footer and fixes catalog/saved/draft behavior while preserving the existing artwork and architecture. React, JSX, TypeScript and Tailwind are not required by the active app. Vite is only a development/build tool. See [pages, design boundaries and run/apply instructions](docs/PAGES.md).
 
 ```sh
 npm ci
@@ -51,4 +51,4 @@ Catalog, product, saved, order and seller routes render separate pages with shar
 
 Products and seller profiles are now persisted in Cloudflare D1 and read through the Worker. See [D1 setup, SQL editing and deployment](docs/D1.md). **The four listings remain sample data. Seller registration and ordering are still explicitly demonstrations**, with no real accounts, customer-data writes or payments. Favorites persist only as product IDs in this browser. An actual marketplace launch still needs an authenticated backend, validated listings/prices, authorization, order/payment processing and privacy/operational work. The separate Next.js/Supabase repository has not been changed.
 
-The landing page uses the unchanged approved `preview*.css` files. The current approved HTML with application rendering disabled is the visual regression reference; the active project is `index.html` served by Vite. New pages use tokens and scoped CSS. The browser suite compares original and active landing styles/geometry plus desktop/mobile screenshots, and verifies the new page flows. Read [verification results](docs/VERIFICATION.md).
+The landing page uses `preview*.css` for layout and the shared token-based `src/typography.css` for text. `src/footer.css` styles the shared footer. The current HTML with application rendering disabled is the rendering-consistency reference; the active project is `index.html` served by Vite. The browser suites cover desktop/mobile layouts, catalog/saved/draft regressions and typography. Read [verification results](docs/VERIFICATION.md). Deployment and remote migrations require explicit approval; the deploy scripts perform both.

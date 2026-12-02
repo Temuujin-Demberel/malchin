@@ -1,5 +1,7 @@
 # Verification — 18 November 2026
 
+For the latest local work, see **Phase 1 — 3 December 2026** at the end of this file. Earlier deployment/version statements below are historical, not evidence of a Phase 1 deployment.
+
 Selected project: `D:\repos\malchin-website-source\malchin-figma-code`.
 
 - `npm test`: all 6 framework/router/search tests pass.
@@ -44,3 +46,65 @@ The code is organized into Catalog, Sellers, Saved and Orders modules. The brows
 - Remote deploy reports no pending migrations. Live D1 API/error/empty-state checks pass without mutating production data. All nine live browser groups pass over validated TLS 1.3; live typing-to-result sample: 2.9 ms (not field INP).
 
 Production Worker version: `2dc1a231-0250-4c85-b30c-116337775dba`. See [architecture](ARCHITECTURE.md) for module contracts and dependency rules.
+
+## Phase 1 — 3 December 2026 (local only)
+
+The custom Malchin JS framework, Web Components, module boundaries, Cloudflare Worker and D1 schema are preserved. No authentication, new migration, production mutation, deployment, commit or push was performed. Local testing applied the existing migration to a separate database under `.wrangler/phase1`.
+
+### UI and typography
+
+- Removed competing font declarations from the three active `preview*.css` files. Shared typography now uses tokenized families, sizes, weights and line heights in `src/typography.css`, including the Shadow DOM base contract.
+- The original 10px seller metadata, 12px step descriptions and 11px footer text were replaced with readable shared sizes. Body text is 16px, regular labels/actions at least 14px, and secondary metadata at least 13px at the default browser text size.
+- Browser platform-font inspection confirmed Georgia was falling back for Mongolian Ө/Ү. Times New Roman now covers all glyphs in the heading sample `Монгол Өө Үү Ёё`; Segoe UI covers the body sample. No external font request is added. See `TOKENS.md` for the responsible old selectors and declarations.
+- Homepage and Shadow DOM product titles now have identical family, size, weight and line height. Card pricing uses the same size/weight and tabular numerals.
+- Redesigned the footer with the header's brand mark, restrained cream/brown/red styling, grouped links, mobile columns, consistent spacing and an explicit local-draft notice.
+- Aligned page content widths, increased form readability, prevented step-arrow/text collisions, normalized navigation breakpoints and fixed header overflow with 200% root text sizing using container queries.
+- Reviewed generated desktop/mobile screenshots of the homepage, catalog, product details and seller form. Existing artwork was retained.
+
+### Business logic audit and fixes
+
+| Area | Finding and result |
+| --- | --- |
+| Filters | Invalid URL categories/locations/sorts could disagree with the visible controls; invalid maximum prices bypassed normal input constraints. Canonical URL state now uses the same constraints as the controls. Zero is a valid ceiling; fractional, negative, unsafe and nonnumeric amounts are rejected. |
+| Sorting/pricing | Integer MNT prices remain unmodified. Ascending/descending sort has an ID tie-breaker and does not mutate the catalog. Zero and maximum safe integer formatting are tested. No per-kilogram, whole/half, payment or delivery-fee calculation is invented. |
+| Homepage | Cards and actions were tied to seed IDs 1–4, excluding other products. Four slots now show current catalog rows, filter before slicing, and bind details/favorites to actual IDs. Loading/error/empty states hide sample slots and offer appropriate recovery. |
+| Saved items | Empty-filter reset navigated out of Saved; autocomplete included unsaved products; missing product IDs were invisible and could not be removed. Reset now stays in Saved, suggestions use saved products, and unavailable IDs have an explicit removal action. Existing ID-only persistence and keyed card behavior remain intact. |
+| Seller data | UI always labeled sellers/listings as samples, independently of database flags. The existing Sellers public read projection now supplies `sellerIsSample` to Catalog; labels distinguish product and seller flags without claiming verification or introducing private data. Private sellers/unpublished products remain excluded. |
+| Order drafts | Drafts whose products disappeared were silently skipped, leaving blank lists and no deletion control. They now remain visible as unavailable and can be deleted without inventing a price. Normal drafts still persist/reload/delete and retain pickup/delivery preferences. |
+| Demo boundaries | The footer, catalog/detail notices, order heading and three-step instructions explicitly describe local drafts. Order prices are described as current catalog amounts, not a confirmed order total. Seller registration remains a validation-only demo with no account creation or personal-data persistence. |
+
+### Checks performed
+
+- `npm test`: **18 passed**, including new query/price/sample-label regressions and the existing architecture, SQLite, visibility, state and framework tests.
+- `npm run build`: **passed**, including the three architecture checks; Vite built 45 modules.
+- `BASE_URL=http://127.0.0.1:5173 npm run test:browser`: **all 9 groups passed**, including rendering consistency, navigation, IME/search, sorting/filtering, saved items, drafts, registration, component behavior and 25 route/width combinations.
+- `BASE_URL=http://127.0.0.1:5173 node tests/phase1-browser.js`: **all 8 groups passed**. Covers the confirmed regressions, changed catalog IDs, independent sample flags, loading/error/empty states, footer links, menu behavior, Light/Shadow DOM typography, long Cyrillic content, large prices, 200% root text sizing, actual Windows font usage and 30 route/width combinations at 320/390/768/1024/1440px. No horizontal page overflow or visible text below 13px was detected at default sizing.
+- `BASE_URL=http://127.0.0.1:5173 D1_TEST_STATE=.wrangler/phase1 node tests/d1-browser.js`: **all 4 groups passed**. Temporary local price/seller edits reached the API, homepage and product details and were restored. Pagination, denied public writes, invalid inputs, outage/retry and empty-catalog behavior passed.
+- `BASE_URL=http://127.0.0.1:8787 node tests/production.js`: **all 6 built routes passed**, with visible images decoded and no failed responses/runtime errors. The first attempt encountered stale asset paths in the long-running Wrangler server after rebuilds (404s for newly hashed bundles). Restarting the local Worker against the completed `dist/` resolved the issue; no application workaround or deployment was needed.
+- Browser automation used headless Microsoft Edge on Windows. No browser runtime errors were reported in the passing interaction suites. Reports/screenshots are in ignored `test-results/`, with Phase 1 evidence in `test-results/phase1/`.
+- Wrangler initially attempted to write logs/registry outside the workspace. Local verification used workspace-local `WRANGLER_LOG_PATH` and `WRANGLER_REGISTRY_PATH` instead; no elevated access was needed.
+
+### Files changed
+
+Paths are relative to the application repository, except the parent instructions file.
+
+| Files | Purpose |
+| --- | --- |
+| `index.html`, `components.html` | Shared style loading, footer markup, sample labels and accurate prototype copy |
+| `preview.css`, `preview-homepage.css`, `preview-marketplace.css` | Remove conflicting typography/old footer rules while retaining homepage layout/artwork |
+| `src/typography.css`, `src/footer.css`, `src/pages.css` | Shared type contract, redesigned footer, route spacing and responsive fixes |
+| `src/tokens/primitives.css`, `src/tokens/brand.css`, `src/tokens/components.css` | Cyrillic-capable font stack, readable type scale, muted brand red and common card typography |
+| `src/components/shared.js`, `src/components/product-card.js` | Explicit Shadow DOM typography and truthful sample/seller labels |
+| `src/main.js` | Data-driven homepage slots and correct loading/filter/action behavior |
+| `src/modules/catalog/client/query.js`, `src/modules/catalog/client/pages.js` | Validated URL filtering/sorting, saved search/reset/unavailable handling and detail labels |
+| `src/modules/catalog/server/repository.js` | Expose seller sample flag through the existing public projection |
+| `src/modules/orders/client/page.js` | Visible/removable unavailable drafts and current-price disclaimer |
+| `src/shared/format.js`, `src/shared/ui/page.js` | Shared sample labels and prototype notice |
+| `tests/catalog-query.test.js`, `tests/phase1-browser.js`, `tests/d1.test.js`, `tests/d1-browser.js` | Regression coverage and isolated local D1 test-state selection |
+| `README.md`, `docs/TOKENS.md`, `docs/PAGES.md`, `docs/D1.md`, `docs/VERIFICATION.md`, `../AGENTS.md` | Update architecture/design facts, audit and verification records |
+
+### Remaining limitations
+
+The four seeded listings are still sample data; their prices, weights and seller claims are not validated real inventory. Orders and favorites remain local to the browser, and drafts do not reserve inventory or lock a price. Whole/half purchases, real order processing, delivery booking, payments and authentication are not implemented. No authentication work was started. Hero rotation and the delivery animation remain outside Phase 1.
+
+Catalog filtering still loads at most 2,000 rows for local search. Browser tests exercised Edge on Windows, not Safari/Firefox or physical mobile devices. The declared system-font fallbacks can vary on other operating systems. Production data, dashboard configuration and deployment behavior were not reverified. The visual comparison checks current static/dynamic rendering consistency, not an independent design-approval baseline.

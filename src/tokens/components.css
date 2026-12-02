@@ -1,7 +1,7 @@
 /* 4. Component contracts inherit across Shadow DOM and can be overridden per host. */
 :root {
   --product-card-bg:var(--color-bg-light); --product-card-radius:var(--radius-5); --product-card-border:var(--border-default); --product-card-shadow:var(--shadow-md); --product-card-padding:var(--padding-card);
-  --product-card-title-size:var(--size-txt-lg); --product-card-price-size:var(--font-size-2xl); --product-card-image-ratio:1.9;
+  --product-card-title-size:var(--size-txt-2); --product-card-price-size:1.5rem; --product-card-image-ratio:1.9;
   --product-list-gap:var(--gap-grid); --product-list-columns:4;
   --search-bg:var(--color-bg-light); --search-radius:var(--radius-4); --search-option-hover:var(--color-primary-light);
   --dialog-bg:var(--color-bg-default); --dialog-radius:var(--radius-6); --dialog-width:var(--width-dialog);
