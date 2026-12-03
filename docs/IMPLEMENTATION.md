@@ -1,5 +1,7 @@
 # Marketplace implementation — 2026-12-03
 
+**Current release direction:** controlled invited testing on the already deployed `malchin.store` Worker and its existing D1. Separate staging is deferred. [PRELAUNCH.md](PRELAUNCH.md) records the live catalog-only version, missing marketplace migrations/mail configuration, real database backup, local upgrade rehearsal and approval-gated online test procedure. The implementation history below describes local work, not what is currently online.
+
 Branch: `codex/marketplace-implementation`. All work and migrations were local. No push, merge, remote migration, Cloudflare setting change or deployment was performed. The pre-existing untracked `MALCHIN_CODEX_IMPLEMENTATION_BRIEF.md` was preserved.
 
 Initial implementation results: **28 unit/integration tests, 9 main browser groups, 8 Phase 1 groups, 5 marketplace groups, auth/reset workflow, navigation/touch/reduced-motion checks, 4 D1 browser groups and 6 built-page smoke routes passed**. These precede the launch audit. See the latest [VERIFICATION.md](VERIFICATION.md) section for fresh results and limits. Initial smoke tests used `.wrangler/implementation-test-final`; the setup below uses the reusable `.wrangler/implementation-test` path.

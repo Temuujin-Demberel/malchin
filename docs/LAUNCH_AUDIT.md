@@ -1,5 +1,7 @@
 # Production launch audit — 3 December 2026
 
+Historical code audit before the live inspection. The owner subsequently selected an invited pre-launch on the existing deployment, with separate staging deferred. [PRELAUNCH.md](PRELAUNCH.md) supersedes this document's remote-state assumptions and staging prerequisite; it records the actual serving version, D1 state, backup and migration rehearsal.
+
 **Disposition: prepared for an approved staging trial; not approved for public production launch.** The owner confirmed `malchin.store`. `staging.malchin.store`, `auth.malchin.store` and `staging-auth.malchin.store` are proposed configuration choices, not verified DNS or provisioned services. See [launch commands and gates](LAUNCH_RUNBOOK.md), [staging acceptance](STAGING_CHECKLIST.md), and [actual local evidence](VERIFICATION.md).
 
 ## Commit and working-tree audit

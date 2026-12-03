@@ -1,5 +1,32 @@
 # Verification
 
+## Existing-deployment pre-launch inspection — 3 December 2026
+
+Current direction and full evidence: [PRELAUNCH.md](PRELAUNCH.md). Separate staging is deferred by the owner. This section supersedes earlier statements that production had not been inspected and the earlier unresolved dependency-audit result.
+
+| Check actually performed this turn | Result |
+| --- | --- |
+| Local Git/scripts/configuration | Branch started at `codex/marketplace-implementation` / `8addeb1`; only the pre-existing brief was untracked. `deploy:worker` still implicitly migrates remotely; no deployment script/pipeline or binding was changed. |
+| Remote Git ref | Read-only `git ls-remote` confirms main `debdc313ba0331f34f6ac055aac0cf37d1bff346`. GitHub connector access failed; no push/fetch/merge was performed. |
+| Cloudflare serving deployment | `deployments list`, `deployments status --json` and version details confirm deployment `6d17967b-b1a3-4492-b95a-5aedfe022ea1`, version `13bba85a-e0eb-4eaa-a643-a7d6f4b5b863`, 100% traffic, deployed 19 November 2026. |
+| Live configuration | Version and Worker settings both bind the expected D1 UUID and ASSETS. Existing Custom Domain malchin.store confirmed. Only these two bindings exist; secret list empty. workers.dev and previews enabled. |
+| Live public requests | Homepage and catalog 200; auth/me 404. Existing workers.dev hostname also publicly 200. GETs only; no online registration, email request, order or other mutation. |
+| Live frontend identity | Built remote-main commit in an ignored isolated source directory. Four homepage JS/CSS files are byte-identical to live assets; HTML matches after removing carriage returns. Backend Git SHA is not annotated on the serving version, so no unsupported exact backend-source claim is made. |
+| Live D1 SELECT/PRAGMA inspection | 0001 alone applied; four sample products/four sellers, no account/order schema. quick_check ok, foreign-key check empty; all query results report zero rows written and changed_db:false. |
+| Requested backup | Export downloaded to `.wrangler/prelaunch/malchin-catalog-20261203-145100.sql`, 4,585 bytes; SHA-256 `3faf8ebfd0c0db1647bdfbb35222e72c5e268f2a90fbbe6d8affb604ea4ef74c`. Recovery bookmark recorded in PRELAUNCH.md. Export may briefly pause queries but does not modify business data. |
+| Actual export restore/upgrade | Restored in-memory SQLite and separately local Wrangler D1 at `.wrangler/prelaunch/restore-test`; applied 0002–0007 locally, preserved every existing product/seller field, integrity/FKs passed, zero accounts/orders invented. Local marketplace preflight returned eight zero anomaly/guard counts. |
+| New backup verifier | `node scripts/verify-prelaunch-backup.js <actual-backup>` passed. Unit coverage also rejects corrupt exports, unknown/newer migration baselines and paths outside the backup directory. |
+| `npm test` | **40 passed, 0 failed**, including the new backup regression and previous auth/security/ownership/inventory tests. |
+| `npm run build` | Passed, 53 modules; all three architecture checks passed. |
+| Existing-resource release config and dry run | Generator/checker passed; `wrangler deploy --dry-run --config .wrangler/release/production.json` passed, 63.38 KiB Worker / gzip 17.67 KiB. No upload/deployment. Proposed mail sender remains unverified. |
+| Fresh online npm audit | **0 vulnerabilities reported**, using `npm audit --cache .npm-cache --json`. The previous approval-service/network obstacle no longer blocked this check. No dependency change was needed. |
+| Access/DNS/build configuration API | 403 for Access app listing, DNS API and Workers Builds triggers; current credential lacks those inspection capabilities. Worker/domain/zone/D1 metadata worked. No inference that the inaccessible policy/pipeline is configured correctly. |
+| Public mail DNS | Default Resend root/auth-subdomain DKIM/SPF/MX names and auth-subdomain DMARC returned ENOTFOUND on the resolver used; no conclusion about other selectors/providers. |
+
+The first Cloudflare check failed inside restricted networking; the approved network-enabled retry succeeded without manual login or credential disclosure. An initial isolated old-source build used the wrong working directory and failed; rerunning from the archived source directory passed and supplied the matching asset evidence. No application workaround was required.
+
+This turn changed operator tooling/tests and documentation, not runtime UI/backend logic. Browser mutation/visual suites were not repeated; their prior local results below remain historical. Real hosted verification/reset, admin bootstrap, seller/order writes, Access enforcement and CPU/load acceptance are pending the explicit online-test/deployment approvals. The backup and sanitized inspection artifacts remain ignored under `.wrangler/prelaunch/`; they are not part of Git.
+
 ## Production launch preparation — 3 December 2026
 
 Branch: `codex/marketplace-implementation`, audited starting at `b5c082e`. The only pre-existing uncommitted file was `MALCHIN_CODEX_IMPLEMENTATION_BRIEF.md`, preserved untouched. This section supersedes earlier test counts for this work. Findings and limitations are in [LAUNCH_AUDIT.md](LAUNCH_AUDIT.md); configuration/commands and approval gates are in [LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md).

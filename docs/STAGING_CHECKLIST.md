@@ -1,5 +1,7 @@
 # Staging end-to-end acceptance record
 
+**Deferred by the owner:** no separate staging environment is needed for the current pre-launch. Use the existing deployment and online test sequence in [PRELAUNCH.md](PRELAUNCH.md). This checklist remains an optional future reference.
+
 Status: **not executed remotely**. Separate D1 UUID, staging hostname attachment, Access policy, mail provider domains/secrets and explicit deployment approval are still required. Use `staging.malchin.store` only after approval. Local automated evidence is in [VERIFICATION.md](VERIFICATION.md); deployment/bootstrap commands are in [LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md).
 
 Record: release SHA, Worker version, staging D1 UUID, migrations, date/time, tester, browser/device, provider delivery receipt IDs (no tokens or addresses), result and incident reference. Use consenting controlled inboxes and synthetic order contacts. Never import live customer/password data into staging.

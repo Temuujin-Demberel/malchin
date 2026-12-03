@@ -1,6 +1,8 @@
 # МАЛЧИН launch runbook
 
-**No remote command in this document has been executed for this audit.** Creating a database, configuring DNS/Access/secrets, applying remote migrations, bootstrapping an administrator, deploying, pushing or merging to deployment-connected `main` requires the owner's explicit approval for those actions. The commands below are a reviewable procedure, not authorization. Run from `malchin-figma-code/` with the application lockfile and Node >=22.
+**Current direction:** use the existing `malchin.store` Worker/D1 for an invited pre-launch test. Follow [PRELAUNCH.md](PRELAUNCH.md), which includes the live inspection, actual backup/restore evidence and exact same-deployment procedure. Separate staging below is deferred/optional, not a launch prerequisite.
+
+The original audit did not execute remote commands. The later read-only inspection and requested database export are recorded in PRELAUNCH.md. Creating a database, configuring DNS/Access/secrets, applying remote migrations, bootstrapping an administrator, deploying, pushing or merging to deployment-connected `main` still requires the owner's explicit approval for those actions. The commands below are a reviewable procedure, not authorization. Run from `malchin-figma-code/` with the application lockfile and Node >=22.
 
 Run commands individually, check each exit code and stop on any error. Do not paste an entire remote-command block into Windows PowerShell: by default it can continue after a native command fails. A failed configuration check never authorizes the next command.
 
