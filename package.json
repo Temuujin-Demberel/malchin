@@ -28,5 +28,8 @@
   },
   "dependencies": {
     "@noble/hashes": "2.4.0"
+  },
+  "overrides": {
+    "ws": "8.23.0"
   }
 }

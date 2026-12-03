@@ -19,7 +19,7 @@ async function account(label){
 }
 try{
  const seller=await account('Seller'),customer=await account('Customer'),other=await account('Other'),admin=await account('Admin');
- assert.match(admin.id,/^[a-f0-9-]+$/);sql(`UPDATE users SET role='admin' WHERE id='${admin.id}'`);
+ assert.match(admin.id,/^[a-f0-9-]+$/);execFileSync(process.execPath,['scripts/grant-admin-local.js',admin.id],{stdio:'pipe',env:{...process.env,D1_TEST_STATE:state}});
  await seller.page.goto(base+'/#/sell',{waitUntil:'networkidle'});
  for(const [name,value] of Object.entries({phone:'99112233',province:'Төв',district:'Сум'}))await seller.page.locator(`[name=${name}]`).fill(value);
  await seller.page.getByRole('button',{name:'Хүсэлт илгээх'}).click();await seller.page.getByText('Хүсэлт хүлээн авлаа',{exact:true}).waitFor();

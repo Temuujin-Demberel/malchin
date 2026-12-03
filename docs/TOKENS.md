@@ -6,6 +6,8 @@ Phase 1 (2026-12-03) unifies typography across the live landing page, routes and
 
 ## Typography audit
 
+- The subsequent marketplace implementation adds `src/navigation.css` as the header control owner: shared 0.9375rem (15px at default root)/700 nav type, 44px targets and deliberate muted focus outlines. `src/typography.css` owns bold CTA/label type; body text stays regular. Existing footer geometry is retained while account/seller/order links and disclaimers reflect the implemented workflows.
+
 - `preview.css` originally set arbitrary weights (510, 650, 660, 750, 790), 8.5–12px mobile text and per-selector font families. `preview-homepage.css` and `preview-marketplace.css` repeatedly overrode sizes at 1100/850/800/600/560/360px. For example, `.seller-name small` became 10px with a 12px line height; step paragraphs became 12px; footer copyright was 11px with a browser-default line height.
 - Georgia caused mixed glyph rendering on Windows: browser platform-font inspection of `Монгол Өө Үү Ёё` showed Georgia for 11 glyphs and Times New Roman for 4. The heading stack now starts with Times New Roman, which renders all 15 glyphs in one family. Body text uses Segoe UI, then Arial/sans-serif. No network font is required; other operating systems may use the declared fallback fonts and should receive their own visual check.
 - Body text is 1rem with 1.6 line height; controls/labels are .875rem or larger; secondary metadata is .8125rem. Weights use 400/500/600/700 tokens. Headings use a responsive rem-based scale and 1.2 line height. Product titles use 1.125rem/1.4 and prices 1.5rem across Light and Shadow DOM.

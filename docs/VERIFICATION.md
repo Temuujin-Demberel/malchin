@@ -1,6 +1,31 @@
-# Verification — 18 November 2026
+# Verification
 
-For the latest local work, see **Phase 1 — 3 December 2026** at the end of this file. Earlier deployment/version statements below are historical, not evidence of a Phase 1 deployment.
+## Marketplace implementation — 3 December 2026
+
+Branch: `codex/marketplace-implementation`. Latest implementation details, file inventory, local setup and launch blockers are in [IMPLEMENTATION.md](IMPLEMENTATION.md). Everything below in this section was run locally; older deployment statements later in this document are historical.
+
+| Verification actually run | Final result |
+| --- | --- |
+| `npm test` on Node 24.12.0 | 28 passed, 0 failed; includes real SQLite auth, ownership, pricing, concurrency, idempotency, immutable snapshots and rollback tests |
+| `npm run check:architecture` (also part of build) | 3 passed; expanded table ownership, public module imports, runtime separation and acyclic graph |
+| `npm run build` | Passed, 53 frontend modules |
+| `npm run db:migrate:local -- --persist-to .wrangler/implementation-test-final` | All 5 migrations applied to a fresh disposable local database; 0001 remains unchanged from the starting commit |
+| `npm run test:browser`, `BASE_URL=http://127.0.0.1:5173` | 9 groups passed, including catalog/search/saved/local-draft regression, actual account entry and landing consistency |
+| `node tests/phase1-browser.js`, same base | 8 groups passed; 320–1440px layouts, typography, Mongolian Cyrillic coverage, sample flags, unavailable data and footer navigation |
+| `node tests/navigation-browser.js`, same base | 360/390/768/1280/1440px keyboard/click/outside/route checks, plus real touch emulation and reduced-motion scroll behavior passed |
+| `node tests/auth-browser.js`, same base | Registration → session/reload → local email verification → login → persisted pending seller application → logout → email password reset → login passed against Worker/D1 |
+| `node tests/marketplace-browser.js`, same base and `D1_TEST_STATE=.wrangler/implementation-test-final` | 5 groups passed: approval/listings, checkout/private orders, seller fulfillment, concurrent allocation/retry/cancellation, admin moderation. New listing form, checkout and admin screens fit all five requested widths |
+| `node tests/d1-browser.js`, same base/state | 4 groups passed: public API, real DB-to-UI changes, failure/retry, empty-state recovery. Sample mutations restored |
+| `node tests/production.js`, `BASE_URL=http://127.0.0.1:8787` | All 6 built routes loaded with images decoded; **local Worker assets**, not production hosting |
+| `npm run deploy:check` | Build and `wrangler deploy --dry-run` passed. No remote migration or deployment. Worker bundle 62.10 KiB (17.36 KiB gzip) at that check |
+| Dependency audit after patched `ws` 8.23.0 override | 0 vulnerabilities reported; previous advisory affected local Wrangler/Miniflare tooling |
+| `git diff --check`; original migration/deployment config comparison | Passed; no changes to `migrations/0001_catalog.sql` or `wrangler.jsonc` |
+
+Browser runs used installed Microsoft Edge. Reports/screenshots are in ignored `test-results/report.json`, `phase1/`, `navigation/`, `auth/`, `marketplace/` and `d1/`. Desktop and mobile screenshots were opened and visually reviewed, including homepage/footer, seller onboarding, checkout and seller orders. The landing comparison uses current HTML with JS removed, so it proves dynamic consistency rather than independent design approval. Test selector ambiguities from reusing prior fixtures were fixed and the suite rerun on a fresh local database.
+
+No production database, sender inbox, hosted domain, real payment, courier, production CPU/concurrency budget or live deployment was tested. `tests/live-browser.js` was not run. All sample listings remain samples and cannot create real orders. Production email verification/reset remain unavailable until sender/secrets/origin are configured. There are no outstanding failures in the final local suites; production readiness is explicitly not claimed.
+
+## Historical verification — 18 November 2026
 
 Selected project: `D:\repos\malchin-website-source\malchin-figma-code`.
 

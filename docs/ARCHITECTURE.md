@@ -11,6 +11,11 @@ flowchart TB
     http[Worker composition root]
     http --> catalog[Catalog server module]
     http --> sellers[Sellers server module]
+    http --> auth[Auth server module]
+    http --> orders[Orders server module]
+    orders --> catalog
+    orders --> auth
+    sellers --> auth
     catalog --> projection[Sellers public read contract]
     sellers --> projection
     catalog --> db[(One D1 database)]
@@ -22,12 +27,13 @@ flowchart TB
 
 | Module | Owns | Public contracts | Storage |
 | --- | --- | --- | --- |
-| Catalog | Products, categories, loading/retry, filtering, catalog/detail views | `getProducts`, `findProduct`, `loadCatalog`, `createCatalogResource`, page renderers, `catalogAPI` | D1 `products` |
-| Sellers | Public seller projection/visibility and registration demonstration | `registrationPage`, `sellersAPI`, `publicSellerReadModel` | D1 `sellers` |
+| Auth | Accounts, credentials, sessions, verification/reset, throttling and audit statements | `accountPage`, `authAPI`, `requireUser`, `checkOrigin`, `auditStatement` | D1 `users`, `sessions`, `auth_tokens`, `auth_limits`, `audit_events` |
+| Catalog | Public catalog, owned listing writes, variant prices and shared stock reservations | Catalog readers/renderers, `catalogAPI`, `marketplaceCatalogAPI`, purchase/reservation read contracts and reservation commands | D1 `products`, `product_variants`, `product_reservations`, write guards |
+| Sellers | Public seller visibility, private onboarding and approved membership | `registrationPage`, `sellersAPI`, `publicSellerReadModel`, `onboardingAPI`, `sellerForUser` | D1 `sellers`, `seller_applications`, `seller_memberships` |
 | Saved | Saved product IDs and saved-list view | `createSavedStore`, `savedPage` | Browser `malchin:favorites` |
-| Orders | Draft validation, creation/removal and order view | `createOrdersStore`, `ordersPage` | Browser `malchin:drafts` |
+| Orders | Local drafts and real immutable order requests, pricing snapshots and fulfillment state machine | `createOrdersStore`, `ordersPage`, `checkoutPanel`, `remoteOrdersPage`, `ordersAPI` | Browser `malchin:drafts`; D1 `orders`, write guards |
 
-Saved and Orders are browser-only modules today. There are deliberately no fake order/account backend services. Seller registration is still a form demonstration. Real accounts, authorized seller editing, payments and submitted orders need separate implementation.
+Saved items and drafts remain browser-local. Accounts, approved seller membership, owned listings and submitted unpaid order requests are now persisted in D1. Payments and external courier booking are not implemented. See [implementation and release requirements](IMPLEMENTATION.md).
 
 ## Layout
 
@@ -44,11 +50,14 @@ src/
       server/index.js           # Public backend API
       server/repository.js      # Product SQL
     sellers/
-      client/index.js           # Registration/demo view exports
+      client/index.js           # Persisted onboarding view exports
       server/index.js           # Seller HTTP API and published read contract
       server/repository.js      # Seller SQL and visibility policy
     saved/client/               # Public API and private saved-state commands
-    orders/client/              # Public API, draft commands and page
+    orders/client/              # Local drafts, checkout and order dashboards
+    orders/server/              # Immutable order requests and state transitions
+    auth/client/                # Login, registration, verification and reset UI
+    auth/server/                # Credentials, sessions, roles and tokens
   shared/                       # Formatting, generic matching, storage and HTTP mechanics
   components/                   # Reusable presentation-only Web Components
   framework/                    # Malchin JS DOM helpers, signals, hooks and router
@@ -67,7 +76,7 @@ migrations/                    # One ordered migration history for the shared da
 6. Backend collaboration is in-process through JavaScript imports. No internal HTTP calls, separate Workers, message broker or distributed transactions are required.
 7. Modules own business state and commands. The browser root composes their public commands, routes and layout. Catalog getters return snapshots of frozen product records; persisted UI state is read through snapshots.
 
-Current module dependencies: Saved → Catalog, Orders → Catalog, Catalog → Sellers (server public projection). The seller form receives category choices from the composition root rather than importing Catalog. The whole business-module graph is acyclic, including dependencies across both runtime layers.
+Current module dependencies: Saved → Catalog; Orders → Catalog, Sellers and Auth; Catalog → Sellers and Auth; Sellers → Auth. The seller form receives category choices from the composition root. Catalog detail pages receive the Orders checkout renderer through the composition root rather than importing Orders, avoiding a cycle. Admin UI is a composition view under `src/app/`. All cross-module imports use public client/server entries.
 
 `npm run check:architecture` enforces public-entry imports, runtime/layer boundaries, acyclic module dependencies and table ownership. `npm run build` runs that check before Vite, so the existing Cloudflare build command enforces the rules too. These are source-level guardrails, not a security sandbox; changes to the shared read contract still require review.
 
@@ -79,7 +88,7 @@ Current module dependencies: Saved → Catalog, Orders → Catalog, Catalog → 
 4. D1 returns data to the browser. Catalog publishes a complete snapshot, then the shell renders the page through module contracts.
 5. Search and autocomplete operate on the loaded snapshot locally. A favorite action calls Saved's command; an order-draft action calls Orders' command.
 
-URLs, API response shapes, database schema, local-storage keys and the approved landing markup/CSS remain compatible with the previous version. This refactor does not require a new database migration.
+Existing public GET/HEAD catalog URLs and browser storage keys remain compatible. Versioned migrations 0002–0005 add accounts, onboarding, inventory and orders; migration 0001 is unchanged. Private reads/writes enforce server-side sessions and ownership independently of UI state. Catalog-owned reservation triggers and Orders-owned write assertions execute atomically within a D1 batch, including rollback on zero-row order creation.
 
 ## Development and release
 
@@ -87,4 +96,4 @@ Use the same [D1 development setup](D1.md): build assets, run the local Worker o
 
 `npm test` covers architecture, framework behavior, database queries and module state. `node tests/d1-browser.js` proves database changes reach the UI and checks failures/retries. `npm run test:browser` checks existing interactions and the approved landing visuals.
 
-`npm run deploy` builds the whole application, applies any pending shared migrations and deploys one Worker plus its assets. There is one release/version for all backend modules. Merge the working branch into `main` to include the architecture in GitHub-triggered deployments.
+`npm run deploy` builds the whole application, applies pending remote migrations and deploys one Worker plus its assets. There is one release/version for all backend modules. Running it, merging/pushing deployment-connected `main`, or applying remote migrations requires explicit user approval. Local implementation has not been deployed.
