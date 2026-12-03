@@ -25,5 +25,8 @@
     "playwright": "1.65.0",
     "vite": "^6.4.5",
     "wrangler": "^4.164.0"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.4.0"
   }
 }

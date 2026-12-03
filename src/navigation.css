@@ -9,6 +9,7 @@
 .nav-toggle[aria-expanded=true] svg { transform:rotate(180deg); }
 .site-header .seller-header-button { font-weight:var(--weight-bold); }
 .site-header .main-nav { max-height:calc(100dvh - 110px); }
+.homepage-intro .main-nav,.subpage-shell .main-nav { gap:clamp(.5rem,1.5vw,1.5rem); }
 @container(max-width:70rem) {
  .site-header .main-nav.is-open { overflow-y:auto; }
  .nav-options { position:static; margin-top:.5rem; max-width:none; box-shadow:none; }

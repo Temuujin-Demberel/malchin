@@ -48,6 +48,7 @@
 .registration-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--space-12);align-items:start}
 .registration-art{width:100%;height:auto;aspect-ratio:1.7;object-fit:cover;border-radius:var(--radius-5);margin-top:var(--space-6)}
 .registration-form{display:grid;gap:var(--space-5)}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4)}
+.account-panel{max-width:640px;margin-inline:auto}.form-feedback:empty{display:none}.form-feedback{overflow-wrap:anywhere}.page-content .surface-panel{min-width:0}
 .page-content .checkbox-label{display:flex;align-items:start;gap:var(--space-3);font-weight:var(--weight-regular)}.page-content input[type=checkbox]{min-height:20px;width:20px;flex:none;accent-color:var(--color-primary)}
 .page-content .form-success{background:var(--color-bg-success);color:var(--color-success);padding:var(--space-6);border-radius:var(--radius-4)}
 .order-list{display:grid;gap:var(--space-4)}.order-row{display:grid;grid-template-columns:88px minmax(0,1fr) auto;align-items:center;gap:var(--space-5)}
