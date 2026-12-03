@@ -16,8 +16,7 @@ h1,h2 { font-family:var(--font-heading); font-weight:var(--weight-bold); line-he
 h3,strong,b { font-weight:var(--weight-semibold); }
 small { font-size:var(--size-txt-xs); line-height:var(--line-normal); }
 .brand { font:var(--weight-bold) clamp(1.25rem,2vw,1.75rem)/1.2 var(--font-body); letter-spacing:.02em; }
-.main-nav a { font-size:var(--size-txt-sm); font-weight:var(--weight-semibold); line-height:var(--line-normal); }
-.seller-header-button,.btn { font-size:var(--size-txt-sm); font-weight:var(--weight-semibold); line-height:var(--line-normal); }
+.seller-header-button,.btn { font-size:var(--size-txt-sm); font-weight:var(--weight-bold); line-height:var(--line-normal); }
 .btn { min-height:var(--height-control); padding:var(--space-3) var(--space-6); white-space:normal; text-align:center; }
 .eyebrow { font-size:var(--size-txt-xs); font-weight:var(--weight-semibold); line-height:var(--line-normal); letter-spacing:.08em; }
 .hero h1 { font-size:clamp(2.25rem,4.7vw,5.5rem); letter-spacing:-.025em; }
@@ -50,6 +49,7 @@ small { font-size:var(--size-txt-xs); line-height:var(--line-normal); }
 .page-content p { line-height:var(--line-body); }
 .page-content :is(input,select,textarea) { font-size:var(--size-txt-1); font-weight:var(--weight-regular); line-height:var(--line-normal); }
 .page-content .order-row h2 { font-weight:var(--weight-semibold); line-height:1.4; }
+.page-content label { font-weight:var(--weight-bold); }
 @media(max-width:600px) {
   .hero h1 { font-size:clamp(2.125rem,8.5vw,3.25rem); }
   .hero-cta .btn { font-size:var(--size-txt-sm); }

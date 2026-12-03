@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/src/pages.css">
     <link rel="stylesheet" href="/src/typography.css">
     <link rel="stylesheet" href="/src/footer.css">
+    <link rel="stylesheet" href="/src/navigation.css">
     <link rel="preload" as="image" href="/images/hero-approved-landscape.png">
 </head>
 
@@ -30,12 +31,12 @@
                             <path d="M10 14V7M7 7h6" stroke="currentColor" stroke-width="3" stroke-linecap="round">
                             </path>
                         </svg><span>МАЛЧИН</span></a>
-                    <nav class="main-nav " aria-label="Үндсэн цэс"><a href="#/products">Өвлийн идэш</a><a
-                            href="#/products">Бүтээгдэхүүн <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+                    <nav class="main-nav" aria-label="Үндсэн цэс"><a href="#/products">Өвлийн идэш</a><div class="nav-dropdown"><button
+                            type="button" class="nav-toggle" aria-expanded="false">Бүтээгдэхүүн <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
                                 aria-hidden="true" class="">
                                 <path d="m7 10 5 5 5-5"></path>
-                            </svg></a><a href="#/orders">Захиалга</a><a href="#/saved">Хадгалсан</a></nav>
+                            </svg></button><div class="nav-options" hidden><a href="#/products">Бүх бүтээгдэхүүн</a><a href="#/products?category=cow">Үхрийн мах</a><a href="#/products?category=sheep">Хонины мах</a><a href="#/products?category=goat">Ямааны мах</a><a href="#/products?category=horse">Адууны мах</a><a href="#/products?category=camel">Тэмээний мах</a><a href="#/products?category=dairy">Сүү, цагаан идээ</a></div></div><a href="#/orders">Захиалга</a><a href="#/saved">Хадгалсан</a></nav>
                     <div class="header-actions"><button type="button" class="header-search icon-button"
                             aria-label="Бүтээгдэхүүн хайх"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"

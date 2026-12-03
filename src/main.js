@@ -34,13 +34,21 @@ homeCards.forEach(card=>{
 const homeTabs=[...landing.querySelectorAll('.filter-tabs button')],homeCategories=['all','cow','sheep','horse','dairy'];
 const [homeCategory,setHomeCategory]=createSignal('all');
 homeTabs.forEach((button,index)=>on(button,'click',()=>setHomeCategory(homeCategories[index])));
-function closeMenus(){for(const nav of document.querySelectorAll('.main-nav'))nav.classList.remove('is-open');for(const menu of document.querySelectorAll('.mobile-menu'))menu.setAttribute('aria-expanded','false')}
+function closeMenus(){for(const nav of document.querySelectorAll('.main-nav'))nav.classList.remove('is-open');for(const menu of document.querySelectorAll('.mobile-menu')){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Цэс нээх')}for(const button of document.querySelectorAll('.nav-toggle')){button.setAttribute('aria-expanded','false');button.nextElementSibling.hidden=true}}
 for(const head of [landing.querySelector('header'),header]){
  const menu=head.querySelector('.mobile-menu'),nav=head.querySelector('nav');
+ const toggle=head.querySelector('.nav-toggle'),options=toggle.nextElementSibling;
+ options.id=head.id+'-products';toggle.setAttribute('aria-controls',options.id);
+ nav.id=head.id+'-navigation';menu.setAttribute('aria-controls',nav.id);
+ on(toggle,'click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));options.hidden=!open});
+ on(toggle,'keydown',event=>{if(event.key==='ArrowDown'){event.preventDefault();toggle.setAttribute('aria-expanded','true');options.hidden=false;options.querySelector('a').focus()}});
+ on(head,'keydown',event=>{if(event.key==='Escape'){if(!options.hidden)toggle.focus();else if(nav.classList.contains('is-open'))menu.focus();closeMenus()}});
+ on(head,'focusout',event=>{if(!head.contains(event.relatedTarget))closeMenus()});
  on(menu,'click',()=>{const open=nav.classList.toggle('is-open');menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'Цэс хаах':'Цэс нээх')});
  on(nav,'click',event=>{if(event.target.closest('a'))closeMenus()});
 }
 on(document,'keydown',event=>{if(event.key==='Escape')closeMenus()});
+on(document,'click',event=>{if(!event.target.closest('.site-header'))closeMenus()});
 // Keep the homepage composition; fill its four slots from the current public catalog.
 const homeGrid=landing.querySelector('.product-grid');
 const homeStatus=el('div',{class:'sample-notice',role:'status',hidden:true,'data-catalog-status':''});homeGrid.before(homeStatus);
