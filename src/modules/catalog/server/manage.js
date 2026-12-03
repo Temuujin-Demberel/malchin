@@ -9,6 +9,8 @@ export function reservationStatement(db,{id,productId,variant,quantity,version})
 export const reservationReadModel='(SELECT id,product_id AS productId,units,released FROM product_reservations)';
 // Called immediately after a successful conditional order cancellation in the same batch.
 export function releaseReservationStatement(db,id){return db.prepare('UPDATE product_reservations SET released=1 WHERE id=? AND released=0 AND changes()=1').bind(id)}
+// Completion consumes the allocation permanently, freeing cancellation headroom.
+export function consumeReservationStatement(db,id){return db.prepare('UPDATE product_reservations SET consumed=1 WHERE id=? AND consumed=0 AND released=0 AND changes()=1').bind(id)}
 async function listing(db,id){const row=await db.prepare('SELECT * FROM products WHERE id=?').bind(id).first();if(row)row.variants=(await db.prepare('SELECT code,price,stock_cost AS stockCost FROM product_variants WHERE product_id=? ORDER BY code').bind(id).all()).results;return row}
 function validated(data){
  const category=choice(data.category,categories),variants=data.variants;if(!Array.isArray(variants)||!variants.length||variants.length>2)fail(400,'invalid_fields');

@@ -7,7 +7,13 @@ export const orderStatus={pending_confirmation:'Малчны баталгааж�
 const variantName={whole:'Бүтэн',half:'Хагас',unit:'Ширхэг'};
 export function checkoutPanel(host,product){
  const controller=new AbortController(),signal=controller.signal;
+ const pendingKey='malchin:pending-order:'+product.id;
+ const pending={get(){try{return sessionStorage.getItem(pendingKey)==='1'}catch{return false}},set(value){try{if(value)sessionStorage.setItem(pendingKey,'1');else sessionStorage.removeItem(pendingKey)}catch{/* In-memory retries still keep their idempotency key. */}}};
  async function load(){
+  if(pending.get()){
+   host.replaceChildren(el('div',{class:'sample-notice',role:'status'},el('p',{text:'Энэ табаас захиалгын хүсэлт илгээсэн байна. Дахин илгээхээс өмнө Миний захиалга хэсгийг шалгана уу.'}),link('Миний захиалга','/orders','btn btn-primary'),el('button',{class:'btn btn-outline',text:'Захиалгаа шалгасан. Шинэ хүсэлт эхлүүлэх',onclick:()=>{pending.set(false);load()}})));
+   return;
+  }
   host.replaceChildren(el('p',{role:'status',text:'Үнэ, үлдэгдэл шалгаж байна…'}));
   try{
    const {options}=await apiRequest(`/api/products/${product.id}/purchase-options`,{signal});if(signal.aborted)return;
@@ -18,7 +24,8 @@ export function checkoutPanel(host,product){
    const update=()=>{const o=options.find(o=>o.variant===form.elements.variant.value);remaining.textContent=`Боломжтой: ${Math.floor(o.stockUnits/o.stockCost)} ${variantName[o.variant].toLowerCase()}`;const delivery=form.elements.fulfillment.value==='delivery';form.elements.address.required=delivery;form.elements.address.closest('label').hidden=!delivery;total.textContent='Нийт: '+money(o.unitPrice*Number(form.elements.quantity.value||0)+(delivery?o.deliveryFee:0))};form.addEventListener('input',update);form.addEventListener('change',update);update();
    formAction(form,status,async data=>{
     const payload={...data,productId:product.id,quantity:Number(data.quantity),version:p.version};const signature=JSON.stringify(payload);if(!retry||retry.signature!==signature)retry={signature,key:crypto.randomUUID()};
-    const {order}=await apiRequest('/api/orders',{method:'POST',data:payload,signal,headers:{'Idempotency-Key':retry.key}});
+    pending.set(true);let order;
+    try{({order}=await apiRequest('/api/orders',{method:'POST',data:payload,signal,headers:{'Idempotency-Key':retry.key}}));pending.set(false)}catch(error){if(error.status>=400&&error.status<500)pending.set(false);throw error}
     if(!signal.aborted)host.replaceChildren(el('div',{class:'form-success',role:'status'},el('h2',{text:'Захиалгын хүсэлт хадгалагдлаа'}),el('p',{text:orderStatus[order.status]}),el('p',{text:`${money(order.total)} · Төлөөгүй`}),link('Миний захиалга','/orders','btn btn-primary')));
    });host.replaceChildren(form,el('div',{class:'page-actions'},el('button',{class:'text-button',text:'Үнэ, үлдэгдэл шинэчлэх',onclick:load}),link('Нэвтрэх / Бүртгэл','/account','text-button')));
   }catch(error){if(!signal.aborted)host.replaceChildren(el('p',{role:'alert',text:error.message}),el('button',{class:'btn btn-outline',text:'Дахин ачаалах',onclick:load}))}

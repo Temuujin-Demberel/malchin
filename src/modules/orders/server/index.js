@@ -2,7 +2,7 @@ import {json} from '../../../shared/server/http.js';
 import {body,fail,string,integer,choice,pageCursor,pageResult} from '../../../shared/server/validation.js';
 import {requireUser,auditStatement} from '../../auth/server/index.js';
 import {sellerForUser} from '../../sellers/server/index.js';
-import {orderableProductReadModel,reservationReadModel,reservationStatement,releaseReservationStatement} from '../../catalog/server/index.js';
+import {orderableProductReadModel,reservationReadModel,reservationStatement,releaseReservationStatement,consumeReservationStatement} from '../../catalog/server/index.js';
 const transitions={pending_confirmation:['confirmed','cancelled'],confirmed:['ready','cancelled'],ready:['out_for_delivery','completed','cancelled'],out_for_delivery:['completed'],completed:[],cancelled:[]};
 export async function ordersAPI(request,env){
  const path=new URL(request.url).pathname;if(!path.startsWith('/api/orders')&&!path.startsWith('/api/seller/orders')&&!path.startsWith('/api/admin/orders'))return null;
@@ -43,6 +43,7 @@ export async function ordersAPI(request,env){
   if(status==='out_for_delivery'&&order.fulfillment!=='delivery'||status==='completed'&&order.fulfillment==='delivery'&&expected!=='out_for_delivery')fail(409,'invalid_transition');
   const statements=[db.prepare('UPDATE orders SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status=? RETURNING *').bind(status,order.id,expected)];
   if(status==='cancelled')statements.push(releaseReservationStatement(db,order.reservation_id));
+  if(status==='completed')statements.push(consumeReservationStatement(db,order.reservation_id));
   statements.push(auditStatement(db,user,'order.'+status,order.id));
   const result=await db.batch(statements);if(!result[0].results.length)fail(409,'invalid_transition');return json({order:result[0].results[0]});
  }

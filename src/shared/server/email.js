@@ -11,6 +11,10 @@ export async function sendEmail(env,{to,purpose,token}){
  if(env.MAILER){await env.MAILER.send(message);return {}}
  if(localAuth(env)&&env.LOCAL_EMAIL_TEST==='1')return {testDelivery:message};
  if(!emailAvailable(env))fail(503,'email_unavailable');
- const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.MAIL_FROM,...message})});
- if(!response.ok)fail(503,'email_unavailable');return {};
+ try{
+  const response=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.MAIL_FROM,...message})});
+  if(!response.ok)fail(503,'email_unavailable');
+  const receipt=await response.json();if(typeof receipt.id!=='string'||!receipt.id)fail(503,'email_unavailable');
+  return {};
+ }catch{fail(503,'email_unavailable')}
 }

@@ -10,6 +10,46 @@ function actor(db,env,{admin=false,seller=false}={}){
 }
 const product={title:'Бодит зар',category:'cow',weightKg:250,ageMonths:36,locality:'Төв, Сум',note:'Худалдагчийн тайлбар',image:'/images/marketplace/product-beef.webp',stockUnits:2,pickup:true,delivery:true,deliveryFee:15000,status:'published',variants:[{code:'whole',price:1000001},{code:'half',price:550001}]};
 const order=(id,version=1,variant='whole')=>({productId:id,variant,quantity:1,version,fulfillment:'delivery',contactName:'Хэрэглэгч',contactPhone:'99112233',address:'Улаанбаатар, байр 1'});
+test('Inventory preserves cancellation headroom and stock units; completion frees headroom',async()=>{
+ const {db,env}=database(),seller=actor(db,env,{seller:true}),customer=actor(db,env);try{
+  const id=(await seller.call('/api/seller/listings',product)).data.listing.id;
+  const saved=(await customer.call('/api/orders',order(id),'POST',{'Idempotency-Key':crypto.randomUUID()})).data.order;
+  let current=(await seller.call('/api/seller/listings/'+id)).data.listing;
+  assert.equal((await seller.call('/api/seller/listings/'+id,{...product,stockUnits:1000000,version:current.version},'PUT')).status,409);
+  assert.equal((await seller.call('/api/seller/listings/'+id,{...product,category:'dairy',variants:[{code:'unit',price:100}],version:current.version},'PUT')).status,409);
+  assert.equal((await seller.call('/api/seller/listings/'+id,{...product,stockUnits:999998,version:current.version},'PUT')).status,200);
+  assert.equal((await customer.call('/api/orders/'+saved.id,{status:'cancelled',expectedStatus:'pending_confirmation'},'PATCH')).status,200);
+  assert.equal(db.prepare('SELECT stock_units FROM products WHERE id=?').get(id).stock_units,1000000);
+  current=(await seller.call('/api/seller/listings/'+id)).data.listing;
+  const next=(await customer.call('/api/orders',order(id,current.version),'POST',{'Idempotency-Key':crypto.randomUUID()})).data.order;
+  let expected='pending_confirmation';for(const status of ['confirmed','ready','out_for_delivery','completed']){
+   assert.equal((await seller.call('/api/seller/orders/'+next.id,{status,expectedStatus:expected},'PATCH')).status,200);expected=status;
+  }
+  assert.equal(db.prepare('SELECT consumed FROM product_reservations WHERE id=?').get(next.reservation_id).consumed,1);
+  assert.throws(()=>db.prepare('UPDATE product_reservations SET released=1 WHERE id=?').run(next.reservation_id),/reservation_terminal/);
+  current=(await seller.call('/api/seller/listings/'+id)).data.listing;
+  assert.equal((await seller.call('/api/seller/listings/'+id,{...product,stockUnits:1000000,version:current.version},'PUT')).status,200);
+ }finally{db.close()}
+});
+test('Cancellation/confirmation races choose one state; failed release rolls back status and audit',async()=>{
+ const {db,env}=database(),seller=actor(db,env,{seller:true}),customer=actor(db,env);try{
+  const id=(await seller.call('/api/seller/listings',product)).data.listing.id;
+  const saved=(await customer.call('/api/orders',order(id),'POST',{'Idempotency-Key':crypto.randomUUID()})).data.order;
+  db.exec("CREATE TRIGGER fail_release BEFORE UPDATE OF released ON product_reservations BEGIN SELECT RAISE(ABORT,'test_failure'); END");
+  assert.equal((await customer.call('/api/orders/'+saved.id,{status:'cancelled',expectedStatus:'pending_confirmation'},'PATCH')).status,503);
+  assert.equal(db.prepare('SELECT status FROM orders WHERE id=?').get(saved.id).status,'pending_confirmation');
+  assert.equal(db.prepare('SELECT count(*) n FROM audit_events').get().n,0);assert.equal(db.prepare('SELECT stock_units FROM products WHERE id=?').get(id).stock_units,0);
+  db.exec('DROP TRIGGER fail_release');
+  const results=await Promise.all([
+   customer.call('/api/orders/'+saved.id,{status:'cancelled',expectedStatus:'pending_confirmation'},'PATCH'),
+   seller.call('/api/seller/orders/'+saved.id,{status:'confirmed',expectedStatus:'pending_confirmation'},'PATCH')
+  ]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+  const status=db.prepare('SELECT status FROM orders WHERE id=?').get(saved.id).status;
+  assert.equal(db.prepare('SELECT stock_units FROM products WHERE id=?').get(id).stock_units,status==='cancelled'?2:0);
+  assert.equal(db.prepare('SELECT count(*) n FROM audit_events').get().n,1);
+ }finally{db.close()}
+});
 test('Only approved sellers write owned listings; strict prices, variants and moderation',async()=>{
  const {db,env}=database(),seller=actor(db,env,{seller:true}),other=actor(db,env,{seller:true}),customer=actor(db,env),admin=actor(db,env,{admin:true});try{
   assert.equal((await customer.call('/api/seller/listings',product)).status,403);

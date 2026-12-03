@@ -15,11 +15,12 @@ async function account(label){
  const registered=await call('/api/auth/register',{name:label,email,password});assert.equal(registered.status,201);
  const mail=(await call('/api/auth/send-verification',{})).data.testDelivery;assert.ok(mail);
  const token=new URLSearchParams(new URL(mail.text.split('\n')[0]).hash.split('?')[1]).get('token');assert.equal((await call('/api/auth/verify-email',{token})).status,200);
- assert.equal((await call('/api/auth/login',{email,password})).status,200);return {page,call,id:registered.data.user.id};
+ assert.equal((await call('/api/auth/login',{email,password})).status,200);return {page,call,id:registered.data.user.id,login:()=>call('/api/auth/login',{email,password})};
 }
 try{
  const seller=await account('Seller'),customer=await account('Customer'),other=await account('Other'),admin=await account('Admin');
  assert.match(admin.id,/^[a-f0-9-]+$/);execFileSync(process.execPath,['scripts/grant-admin-local.js',admin.id],{stdio:'pipe',env:{...process.env,D1_TEST_STATE:state}});
+ assert.equal((await admin.call('/api/auth/me')).data.user,null);assert.equal((await admin.login()).status,200);
  await seller.page.goto(base+'/#/sell',{waitUntil:'networkidle'});
  for(const [name,value] of Object.entries({phone:'99112233',province:'Төв',district:'Сум'}))await seller.page.locator(`[name=${name}]`).fill(value);
  await seller.page.getByRole('button',{name:'Хүсэлт илгээх'}).click();await seller.page.getByText('Хүсэлт хүлээн авлаа',{exact:true}).waitFor();
@@ -49,6 +50,29 @@ try{
  const current=(await seller.call('/api/seller/listings/'+listing.id)).data.listing;
  const payload={title,category:'cow',weightKg:250,ageMonths:36,locality:'Төв, Сум',note:'Тест',image:current.image,stockUnits:2,pickup:true,delivery:true,deliveryFee:15000,status:'published',variants:[{code:'whole',price:1000001},{code:'half',price:550001}],version:current.version};
  assert.equal((await seller.call('/api/seller/listings/'+listing.id,payload,'PUT')).status,200);
+ // Lose two responses AFTER D1 commits. The same live form must replay one
+ // order, and reload must require checking history before starting another.
+ await customer.page.goto(base+'/#/products/'+listing.id,{waitUntil:'networkidle'});
+ await customer.page.locator('.checkout-panel form').waitFor();
+ await customer.page.selectOption('.checkout-panel [name=fulfillment]','pickup');
+ await customer.page.locator('.checkout-panel [name=contactName]').fill('Retry customer');
+ await customer.page.locator('.checkout-panel [name=contactPhone]').fill('99112233');
+ const lost=[];await customer.page.route('**/api/orders',async route=>{
+  const response=await route.fetch();assert.ok([200,201].includes(response.status()));lost.push((await response.json()).order.id);await route.abort('failed');
+ });
+ for(let attempt=0;attempt<2;attempt++){
+  await customer.page.locator('.checkout-panel button[type=submit]').click();
+  await customer.page.getByText('Сүлжээний холболтоо шалгаад дахин оролдоно уу.',{exact:true}).waitFor();
+  await customer.page.waitForFunction(()=>!document.querySelector('.checkout-panel button[type=submit]').disabled);
+ }
+ await customer.page.unroute('**/api/orders');assert.equal(lost.length,2);assert.equal(lost[0],lost[1]);
+ await customer.page.reload({waitUntil:'networkidle'});
+ await customer.page.getByRole('button',{name:'Захиалгаа шалгасан. Шинэ хүсэлт эхлүүлэх',exact:true}).waitFor();
+ assert.equal(await customer.page.locator('.checkout-panel form').count(),0);
+ assert.equal((await customer.call('/api/orders/me')).data.orders.filter(o=>o.id===lost[0]).length,1);
+ assert.equal((await customer.call('/api/orders/'+lost[0],{status:'cancelled',expectedStatus:'pending_confirmation'},'PATCH')).status,200);
+ await customer.page.getByRole('button',{name:'Захиалгаа шалгасан. Шинэ хүсэлт эхлүүлэх',exact:true}).click();await customer.page.locator('.checkout-panel form').waitFor();
+ passed.push('Lost responses retry one order; reload blocks silent resubmission');
  const option=(await customer.call('/api/products/'+listing.id+'/purchase-options')).data.options[0];
  const data={productId:listing.id,variant:'whole',quantity:1,version:option.version,fulfillment:'pickup',contactName:'Тест',contactPhone:'99112233',address:''},key=crypto.randomUUID();
  const raced=await Promise.all([customer.call('/api/orders',data,'POST',{'Idempotency-Key':key}),other.call('/api/orders',{...data,variant:'half'},'POST',{'Idempotency-Key':crypto.randomUUID()})]);assert.deepEqual(raced.map(r=>r.status).sort(),[201,409]);

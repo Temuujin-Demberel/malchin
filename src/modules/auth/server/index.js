@@ -35,7 +35,10 @@ async function limit(request,env,action,address=''){
 }
 async function session(request,env,user){
  const token=randomToken(),old=requestToken(request,env);
- await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE token_hash=? OR expires_at<=?').bind(await tokenHash(old),now()),env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(await tokenHash(token),user.id,now()+lifetime)]);
+ // A reset or privilege change may commit while scrypt is running. Never issue
+ // a session based on credentials or privileges read before that change.
+ const result=await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE token_hash=? OR expires_at<=?').bind(await tokenHash(old),now()),env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) SELECT ?,id,? FROM users WHERE id=? AND password_hash=? AND email_verified=? AND role=? RETURNING user_id').bind(await tokenHash(token),now()+lifetime,user.id,user.password_hash,user.email_verified,user.role)]);
+ if(!result[1].results.length)fail(401,'invalid_credentials');
  return cookie(env,token);
 }
 async function mailToken(env,user,purpose){
@@ -80,9 +83,9 @@ export async function authAPI(request,env){
  }
  if(path==='/api/auth/verify-email'||path==='/api/auth/reset-password'){
   const reset=path.endsWith('reset-password'),data=await body(request,reset?['token','password']:['token']);await limit(request,env,'token');
-  const digest=await tokenHash(string(data.token,64,64)),purpose=reset?'reset':'verify',time=now();
+  const digest=await tokenHash(string(data.token,64,64)),purpose=reset?'reset':'verify';
   // A single conditional mutation consumes the token in the same transaction as the credential change.
-  const encoded=reset?await hashPassword(password(data.password)):null;
+  const encoded=reset?await hashPassword(password(data.password)):null,time=now();
   const update=reset?'password_hash=?,email_verified=1':'email_verified=1';
   const args=reset?[encoded,digest,purpose,time]:[digest,purpose,time];
   const results=await env.DB.batch([

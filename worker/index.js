@@ -20,6 +20,11 @@ export async function handleAPI(request,env){
 }
 export default {async fetch(request,env){
  const path=new URL(request.url).pathname;
- if(path==='/api'||path.startsWith('/api/'))return handleAPI(request,env);
- return env.ASSETS.fetch(request);
+ const response=path==='/api'||path.startsWith('/api/')?await handleAPI(request,env):await env.ASSETS.fetch(request);
+ const secured=new Response(response.body,response);
+ secured.headers.set('Referrer-Policy','no-referrer');
+ secured.headers.set('X-Content-Type-Options','nosniff');
+ secured.headers.set('X-Frame-Options','DENY');
+ secured.headers.set('Content-Security-Policy',"frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
+ return secured;
 }};
