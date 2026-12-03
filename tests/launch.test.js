@@ -5,7 +5,22 @@ import {DatabaseSync} from 'node:sqlite';
 import {database} from './helpers/database.js';
 import {releaseConfig,validateRelease} from '../scripts/release-config.js';
 import {bootstrapSQL} from '../scripts/prepare-admin-bootstrap.js';
+import {verifyBackup} from '../scripts/verify-prelaunch-backup.js';
+import {fileURLToPath} from 'node:url';
 const migrations=fs.readdirSync(new URL('../migrations/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort().map(f=>fs.readFileSync(new URL('../migrations/'+f,import.meta.url),'utf8'));
+
+test('Backup rehearsal preserves legacy records and refuses unknown baselines or corrupt exports',()=>{
+ const directory=new URL('../.wrangler/prelaunch/',import.meta.url);fs.mkdirSync(directory,{recursive:true});
+ const file=fileURLToPath(new URL('fixture-'+crypto.randomUUID()+'.sql',directory));
+ try{
+  const sql=migrations[0]+"\nCREATE TABLE d1_migrations(id INTEGER PRIMARY KEY,name TEXT); INSERT INTO d1_migrations VALUES(1,'0001_catalog.sql'); UPDATE products SET note='Preserve this existing value',is_sample=0,price=0 WHERE id=1;";
+  fs.writeFileSync(file,sql);const result=verifyBackup(file);
+  assert.deepEqual(result.preservedRows,{products:4,sellers:4});assert.equal(result.createdAccounts,0);assert.equal(result.createdOrders,0);assert.equal(result.integrity,'ok');assert.equal(result.remoteWrites,false);assert.equal(fs.readFileSync(file,'utf8'),sql);
+  fs.writeFileSync(file,sql+" INSERT INTO d1_migrations VALUES(2,'0002_auth.sql');");assert.throws(()=>verifyBackup(file),/Reassess a newer backup/);
+  fs.writeFileSync(file,'not valid SQL');assert.throws(()=>verifyBackup(file));
+  assert.throws(()=>verifyBackup(fileURLToPath(new URL('../migrations/0001_catalog.sql',import.meta.url))),/inside .wrangler/);
+ }finally{for(const name of [file,file+'.verification.json'])if(fs.existsSync(name))fs.unlinkSync(name)}
+});
 
 test('Every 0001-0005 upgrade boundary preserves existing rows and legacy values',()=>{
  for(let boundary=1;boundary<=5;boundary++){
