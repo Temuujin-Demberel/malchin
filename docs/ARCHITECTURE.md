@@ -23,11 +23,11 @@ flowchart TB
 | Module | Owns | Public contracts | Storage |
 | --- | --- | --- | --- |
 | Catalog | Products, categories, loading/retry, filtering, catalog/detail views | `getProducts`, `findProduct`, `loadCatalog`, `createCatalogResource`, page renderers, `catalogAPI` | D1 `products` |
-| Sellers | Public seller projection/visibility and registration demonstration | `registrationPage`, `sellersAPI`, `publicSellerReadModel` | D1 `sellers` |
+| Sellers | Public seller projection/visibility, registration and browser-local profile | `registrationPage`, `createSellerProfileStore`, `sellerInfoPage`, `sellerChangePage`, `sellersAPI`, `publicSellerReadModel` | D1 `sellers` (public samples); browser `malchin:seller-profile` |
 | Saved | Saved product IDs and saved-list view | `createSavedStore`, `savedPage` | Browser `malchin:favorites` |
 | Orders | Draft validation, creation/removal and order view | `createOrdersStore`, `ordersPage` | Browser `malchin:drafts` |
 
-Saved and Orders are browser-only modules today. There are deliberately no fake order/account backend services. Seller registration is still a form demonstration. Real accounts, authorized seller editing, payments and submitted orders need separate implementation.
+Saved and Orders are browser-only modules today. There are deliberately no fake order/account backend services. Seller registration is a demonstration that stores the entered profile only in the browser; it does not create an account or public seller record. Real accounts, authorized seller editing, payments and submitted orders need separate implementation.
 
 ## Layout
 

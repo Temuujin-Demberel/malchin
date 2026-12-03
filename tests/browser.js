@@ -89,20 +89,45 @@ try{
   await page.reload({waitUntil:'networkidle'});assert.equal(await page.locator('.order-row').count(),1);
   await page.locator('.order-row button').click();await page.locator('.empty-state').waitFor();
  });
- await check('Seller validation, hook state, success focus, no personal-data persistence',async()=>{
-  await go('/sell');await page.locator('.registration-form button').click();assert.equal(await page.locator('.form-success').count(),0);
+ await check('Seller registration stores browser profile, opens profile and gates editing route',async()=>{
+  await go('/sell');assert.equal(await page.locator('.registration-form [name=category]').count(),0);assert.equal(await page.locator('.registration-notice').count(),0);assert.equal(await page.locator('.registration-listing').count(),0);
+  await page.locator('.registration-form button').click();assert.equal(await page.locator('.form-success').count(),0);
   for(const [name,value] of Object.entries({name:'Бат',phone:'99112233',province:'Архангай',district:'Цэнхэр'}))await page.locator(`input[name=${name}]`).fill(value);
-  await page.locator('input[type=checkbox]').check();await page.locator('.registration-form button').click();await page.locator('.form-success').waitFor();
-  assert.equal(await page.locator('.form-success').evaluate(node=>node===document.activeElement),true);
-  assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('99112233')),false);
-  await page.locator('.form-success button').click();assert.equal(await page.locator('input[name=name]').inputValue(),'');
+  await page.locator('input[type=checkbox]').check();await page.locator('.registration-form button').click();await page.locator('.seller-info-page').waitFor();
+  assert.match(page.url(),/#\/malchin-info$/);
+  assert.match(await page.locator('.seller-profile-card').textContent(),/Бат.*Архангай.*Цэнхэр.*99 11 22 33/s);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('malchin:seller-profile')).phone),'99112233');
+  await page.reload({waitUntil:'networkidle'});await page.locator('.seller-profile-card').waitFor();
+  await go('/malchin-change');assert.match(page.url(),/#\/malchin-info$/);assert.equal(await page.locator('.seller-change-form').count(),0);
+  await page.locator('.seller-profile-edit').click();await page.locator('.seller-change-form').waitFor();
+  await page.locator('[name=fullName]').fill('Бат-Эрдэнэ');await page.locator('.seller-change-form button[type=submit]').click();
+  await page.locator('.seller-profile-card').waitFor();assert.equal(await page.locator('.seller-profile-card h1').textContent(),'Бат-Эрдэнэ');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('malchin:seller-profile')).fullName),'Бат-Эрдэнэ');
+  await page.locator('.seller-profile-listing').click();await page.locator('.information-form').waitFor();
+ });
+ await check('Livestock information route alias, live summary, image upload and preview',async()=>{
+  await go('/sell');assert.equal(await page.locator('.registration-listing').count(),0);
+  await go('/malchin-info');await page.locator('.seller-profile-listing').click();await page.locator('.information-form').waitFor();
+  assert.match(page.url(),/#\/information-page$/);
+  await go('/sell/new');await page.locator('.information-form').waitFor();assert.match(page.url(),/#\/information-page$/);
+  const file=page.locator('.information-file-input');
+  await file.setInputFiles({name:'mal.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=','base64')});
+  assert.equal(await page.locator('.information-photo-thumb').count(),1);
+  await page.selectOption('[name=type]','Үхэр');
+  for(const [name,value] of Object.entries({weight:'420',price:'2500000'}))await page.locator(`[name=${name}]`).fill(value);
+  assert.equal(await page.locator('.information-summary h3').textContent(),'Үхэр');
+  assert.equal(await page.locator('.information-completion strong').textContent(),'4/4');
+  await page.locator('.information-form button[type=submit]').click();
+  await page.locator('.information-dialog').waitFor();assert.match(await page.locator('.information-dialog').textContent(),/Зөвхөн урьдчилан харах/);
+  await page.locator('.information-dialog-action').click();assert.equal(await page.locator('.information-dialog').evaluate(dialog=>dialog.open),false);
+  await page.locator('.information-photo-thumb button').click();assert.equal(await page.locator('.information-photo-thumb').count(),0);
  });
  await check('Deep links, missing product and unknown route recovery',async()=>{
   for(const path of ['/products/999','/unknown','/products/%E0%A4%A']){await go(path);assert.equal(await page.locator('#page-content h1').textContent(),'Хуудас олдсонгүй')}
   await page.locator('#page-content .btn-primary').click();await cards(4);
  });
- await check('All five pages responsive at 320, 390, 768, 1024 and 1440 pixels',async()=>{
-  for(const width of [320,390,768,1024,1440])for(const route of ['/products','/products/1','/saved','/orders','/sell']){
+ await check('All six pages responsive at 320, 390, 768, 1024 and 1440 pixels',async()=>{
+  for(const width of [320,390,768,1024,1440])for(const route of ['/products','/products/1','/saved','/orders','/sell','/malchin-info','/information-page']){
    await page.setViewportSize({width,height:1000});await go(route);
    const scroll=await page.evaluate(()=>document.documentElement.scrollWidth);layouts.push({width,route,scroll});assert.ok(scroll<=width,JSON.stringify(layouts.at(-1)));
    if(width===390||width===1440)await page.screenshot({path:`test-results/${route.slice(1).replaceAll('/','-')}-${width}.png`,fullPage:true});

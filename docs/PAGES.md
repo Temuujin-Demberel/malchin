@@ -11,12 +11,15 @@ New route styles are scoped to `.subpage-shell` and `.page-content` in `src/page
 | `#/products/1` | Product details, seller summary, save action and fulfillment choice |
 | `#/saved` | Saved products with the same search and filters; IDs persist in this browser |
 | `#/orders` | Empty state or local order drafts; drafts can be removed and survive reload |
-| `#/sell` | Seller form with required fields, eight-digit phone validation and a focused completion message |
+| `#/sell` | Seller form with required fields and eight-digit phone validation; valid registrations save in this browser and open `#/malchin-info` |
+| `#/malchin-info` | Displays the registered seller's name, phone and location, with links to edit details or add a livestock listing |
+| `#/malchin-change` | Edits seller details; only opened through the edit action on `#/malchin-info`, then saved back to the profile |
+| `#/information-page` | Livestock listing details, up to five local image previews, live completeness summary and preview-only dialog; `#/sell/new` redirects here |
 | `#/how-it-works` | Existing landing-page instructions |
 
 These are full page views, not modal overlays. Browser Back/Forward, direct links and reload work. Unknown routes/products recover to the catalog. Search replaces query history while typing, and the input stays mounted to preserve focus, caret and IME composition.
 
-The D1 database contains four seeded sample listings and public seller profiles. The client fetches them through the Worker API; see `D1.md`. Orders are explicitly local drafts, not sent to sellers. Registration validates a demonstration form without creating an account or persisting personal information. The catalog has a production D1 read API; accounts and orders are not connected to it. The separate Next.js/Supabase project was not modified.
+The D1 database contains four seeded sample listings and public seller profiles. The client fetches them through the Worker API; see `D1.md`. Orders are explicitly local drafts, not sent to sellers. Registration validates a demonstration form and stores the profile only in this browser; it does not create an account or write personal information to the server. The catalog has a production D1 read API; accounts and orders are not connected to it. The separate Next.js/Supabase project was not modified.
 
 ## Run, review and apply
 

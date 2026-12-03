@@ -2,22 +2,25 @@ import {$,el,createEffect,createRouter} from './framework/index.js';
 import {findProduct,categories,catalogPage,detailPage,createCatalogResource} from './modules/catalog/client/index.js';
 import {createSavedStore,savedPage} from './modules/saved/client/index.js';
 import {createOrdersStore,ordersPage} from './modules/orders/client/index.js';
-import {registrationPage} from './modules/sellers/client/index.js';
+import {createSellerProfileStore,informationPage,registrationPage,sellerChangePage,sellerInfoPage} from './modules/sellers/client/index.js';
 import {money} from './shared/format.js';
 import {missingPage,breadcrumb,heading} from './shared/ui/page.js';
 import './components/search.js';
 import './components/product-list.js';
 
 // Composition root: modules own business state; the shell owns navigation and layout.
-const saved=createSavedStore(),orders=createOrdersStore(),catalog=createCatalogResource();
+const saved=createSavedStore(),orders=createOrdersStore(),catalog=createCatalogResource(),sellerProfile=createSellerProfileStore();
 const {favorites}=saved,{drafts}=orders,{status:catalogStatus,refresh:refreshCatalog}=catalog;
-const router=createRouter({'/':'home','/products':'catalog','/products/:id':'product','/saved':'saved','/orders':'orders','/sell':'seller','/how-it-works':'instructions'});
+const router=createRouter({'/':'home','/products':'catalog','/products/:id':'product','/saved':'saved','/orders':'orders','/sell':'seller','/sell/new':'information','/information-page':'information','/malchin-info':'seller-info','/malchin-change':'seller-change','/how-it-works':'instructions'});
 const landing=document.querySelector('#landing-page'),shell=document.querySelector('#page-shell'),target=document.querySelector('#page-content'),footer=document.querySelector('.footer');
 const header=landing.querySelector('header').cloneNode(true);header.id='page-header';shell.prepend(header);footer.before(shell);
 const controller=new AbortController(),disposers=[];
 const on=(target,type,fn)=>target.addEventListener(type,fn,{signal:controller.signal});
 const api={navigate:router.navigate,favorites,drafts,favorite:saved.favorite,addDraft:orders.addDraft,removeDraft:orders.removeDraft};
 disposers.push(saved.dispose,orders.dispose,catalog.dispose);
+let sellerChangeAllowed=false;
+const openSellerChange=()=>{sellerChangeAllowed=true;router.navigate('/malchin-change')};
+const returnToSellerProfile=profile=>{sellerProfile.save(profile);router.navigate('/malchin-info')};
 
 // Existing home controls keep their appearance; navigation now opens full pages.
 $('.category-card').each((button,index)=>on(button,'click',()=>router.navigate('/products?category='+categories[index+1].id)));
@@ -63,7 +66,10 @@ disposers.push(createEffect(()=>{
 }));
 let previousPath,previousViewKey,view={};
 disposers.push(createEffect(()=>{
- const route=router.route(),ids=favorites(),status=catalogStatus();drafts();if(!route)return;
+ const route=router.route(),ids=favorites(),status=catalogStatus(),seller=sellerProfile.profile(),sellerStorageError=sellerProfile.error();drafts();if(!route)return;
+ if(route.name==='information'&&route.path!=='/information-page'){router.navigate('/information-page',{replace:true});return}
+ if(route.name==='seller-change'&&(!sellerChangeAllowed||!seller)){router.navigate('/malchin-info',{replace:true});return}
+ if(route.name!=='seller-change')sellerChangeAllowed=false;
  const home=['home','instructions'].includes(route.name),needsCatalog=['catalog','saved','product','orders'].includes(route.name);
  const viewKey=route.path+':'+(needsCatalog?status:'static'),changed=previousViewKey!==viewKey;
  landing.hidden=!home;shell.hidden=home;
@@ -77,14 +83,17 @@ disposers.push(createEffect(()=>{
   else if(route.name==='saved')view=savedPage(target,api);
   else if(route.name==='product')view=detailPage(target,api,route.params.id);
   else if(route.name==='orders')view=ordersPage(target,api);
-  else if(route.name==='seller')view=registrationPage(target,{categories});
+  else if(route.name==='seller')view=registrationPage(target,{onRegister:returnToSellerProfile});
+  else if(route.name==='information')view=informationPage(target);
+  else if(route.name==='seller-info')view=sellerInfoPage(target,{profile:seller,storageError:sellerStorageError,onEdit:openSellerChange});
+  else if(route.name==='seller-change')view=sellerChangePage(target,{profile:seller,onSave:returnToSellerProfile});
   else if(!home)view=missingPage(target);
   const initial=previousPath===undefined;previousPath=route.path;previousViewKey=viewKey;
   requestAnimationFrame(()=>{if(home){if(route.name==='instructions')document.querySelector('#how-it-works').scrollIntoView();else if(!initial)window.scrollTo(0,0)}else{window.scrollTo(0,0);if(!initial)target.focus({preventScroll:true})}});
  }
  view.update?.(route,ids);
  if(focusSearch&&status==='ready'){focusSearch=false;requestAnimationFrame(()=>target.querySelector('mc-search')?.focus())}
- const titles={catalog:'Бүтээгдэхүүн',saved:'Хадгалсан',orders:'Миний захиалга',seller:'Малчнаар бүртгүүлэх',product:findProduct(route.params.id)?.title||'Бүтээгдэхүүн олдсонгүй','not-found':'Хуудас олдсонгүй'};
+ const titles={catalog:'Бүтээгдэхүүн',saved:'Хадгалсан',orders:'Миний захиалга',seller:'Малчнаар бүртгүүлэх',information:'Малын мэдээлэл нэмэх','seller-info':'Малчны мэдээлэл','seller-change':'Мэдээлэл засах',product:findProduct(route.params.id)?.title||'Бүтээгдэхүүн олдсонгүй','not-found':'Хуудас олдсонгүй'};
  document.title=home?'МАЛЧИН — Монгол нутгийн шим':`${titles[route.name]} · МАЛЧИН`;
  for(const navLink of header.querySelectorAll('nav a')){if(navLink.getAttribute('href')==='#'+route.path)navLink.setAttribute('aria-current','page');else navLink.removeAttribute('aria-current')}
 }));
