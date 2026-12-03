@@ -1,6 +1,36 @@
 # Verification
 
-## Marketplace implementation — 3 December 2026
+## Production launch preparation — 3 December 2026
+
+Branch: `codex/marketplace-implementation`, audited starting at `b5c082e`. The only pre-existing uncommitted file was `MALCHIN_CODEX_IMPLEMENTATION_BRIEF.md`, preserved untouched. This section supersedes earlier test counts for this work. Findings and limitations are in [LAUNCH_AUDIT.md](LAUNCH_AUDIT.md); configuration/commands and approval gates are in [LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md).
+
+| Fresh check actually run | Result |
+| --- | --- |
+| `npm test`, Node 24.12.0 | **39 passed, 0 failed**. Includes login/reset race, mail rejection/receipt/failure cleanup, token races, headers, role revocation, upgrade boundaries 0001–0005, completion backfill, bootstrap refusal/atomic audit, config isolation, cancellation headroom, terminal allocations, concurrent state changes and injected rollback failures. |
+| `npm run build` | Passed, 53 frontend modules; all 3 architecture checks passed. Built again after checkout recovery changes. |
+| `npm run db:migrate:local -- --persist-to .wrangler/implementation-test-launch-audit` | All 7 migrations accepted by a fresh local workerd/D1 database. No remote migration. |
+| Original migration comparison | 0001–0005 byte-identical to `git show b5c082e:migrations/<file>`. Existing `wrangler.jsonc`, package manifest and lockfile unchanged. |
+| `node tests/browser.js`, `BASE_URL=http://127.0.0.1:5173` | All 9 groups passed. |
+| `node tests/phase1-browser.js`, same base | All 8 groups passed, including 320–1440px, Cyrillic font coverage, shared typography, footer links, sample/loading/error/empty states. |
+| `node tests/navigation-browser.js`, same base | All 5 widths plus touch and reduced-motion checks passed. |
+| `node tests/auth-browser.js`, same base | Actual local Worker/D1 registration, cookie persistence, verification, login, seller application, logout and password reset passed using explicit local mail transport. |
+| `node tests/marketplace-browser.js`, same base, `D1_TEST_STATE=.wrangler/implementation-test-launch-audit` | **6 groups passed**, including real D1 competing requests, approval/ownership, price snapshots, fulfillment/cancellation/moderation, role-promotion session revocation, two lost post-commit responses replaying one order, and the reload/history safeguard. |
+| `node tests/d1-browser.js`, same base/state | All 4 groups passed; temporary seed changes restored. |
+| `wrangler d1 execute ... --local --persist-to .wrangler/implementation-test-launch-audit --file scripts/preflight-marketplace.sql` | quick_check `ok`, foreign-key results empty, all eight anomaly/guard counts zero. Synthetic test accounts and orders remain only in disposable local state. |
+| `node tests/production.js`, `BASE_URL=http://127.0.0.1:8787` | All 6 built routes passed after rebuilding/restarting the local Worker. Images decoded; no failing response/runtime assertions. This is **not** a hosted production test. |
+| Explicit GET `/` and `/api/auth/me` on local Worker | 200; no-referrer, DENY framing and CSP frame-ancestors assertions passed on both static HTML and API. Wrangler parsed the static `_headers` rule. |
+| Production release generator/checker + `wrangler deploy --dry-run --config .wrangler/release/production.json` | Passed; no upload/deployment. Proposed exact origin/sender, existing DB binding and disabled alternate hosts packaged successfully. |
+| Staging configuration guard + dry run | Passed with a clearly named **synthetic UUID fixture**, `test-results/staging-packaging-fixture.json`; Worker bundle 63.33 KiB / gzip 17.66 KiB. This proves local packaging only; no staging D1 exists or was provisioned by this work. Missing/shared D1 IDs and unsafe configuration are rejected by tests. |
+| `git diff --check` | Passed; Windows LF/CRLF notices are not validation failures. |
+| Fresh `npm audit --cache .npm-cache --json` | **Not verified.** Restricted-network attempt failed to reach the registry. The elevated retry was not executed because automatic approval review hit a usage limit; this was a review-service failure, not a security finding. Earlier zero-advisory results below are historical, not a current audit. |
+
+Tests used Windows Edge and the local Worker on 8787 with Vite on 5173, `AUTH_ORIGIN=http://127.0.0.1:5173`, `LOCAL_AUTH=1`, `LOCAL_EMAIL_TEST=1`. Workspace-local Wrangler logs/registry were used. Reports/screenshots are ignored under `test-results/`; current mobile checkout and desktop administration screenshots were opened and visually reviewed. The local Worker was restarted after the final build to avoid stale asset indexes. No claim is made about Safari/Firefox/physical mobile rendering.
+
+Two development test failures were corrected before the passing runs: a brace typo in the new test's race interceptor and a network-error locator with one incorrect Mongolian word. The marketplace test was rerun successfully after the locator correction. These were test defects, not bypassed assertions. The final unit suite was rerun after adding the missing-trigger bootstrap refusal test.
+
+**Not performed:** any push/merge, remote resource creation, production/staging schema inspection, remote migration/bootstrap, DNS/secret/Access change, real provider delivery, production CPU/load test, deployment or live-browser test. Staging acceptance is pending in [STAGING_CHECKLIST.md](STAGING_CHECKLIST.md). Domain ownership was supplied by the user, not independently verified. Production launch remains blocked by the operational/business gates in the runbook.
+
+## Initial marketplace implementation — 3 December 2026 (earlier run)
 
 Branch: `codex/marketplace-implementation`. Latest implementation details, file inventory, local setup and launch blockers are in [IMPLEMENTATION.md](IMPLEMENTATION.md). Everything below in this section was run locally; older deployment statements later in this document are historical.
 

@@ -92,6 +92,8 @@ Existing public GET/HEAD catalog URLs and browser storage keys remain compatible
 
 ## Development and release
 
+Launch hardening preserves these boundaries: Orders calls Catalog's public `consumeReservationStatement` when completing an order, and Catalog owns the reservation lifecycle guards in migration 0006. Auth owns role/session/token/audit behavior in 0007. Release/initial-admin scripts are offline operator tooling, not public endpoints. Staging uses a separate Worker instance and D1 binding of the same modular application; it does not introduce another service architecture. See [LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md).
+
 Use the same [D1 development setup](D1.md): build assets, run the local Worker on port 8787, and run Vite for hot reload. Vite proxies `/api` to that Worker. Local D1 remains separate from production.
 
 `npm test` covers architecture, framework behavior, database queries and module state. `node tests/d1-browser.js` proves database changes reach the UI and checks failures/retries. `npm run test:browser` checks existing interactions and the approved landing visuals.

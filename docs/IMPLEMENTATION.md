@@ -2,7 +2,13 @@
 
 Branch: `codex/marketplace-implementation`. All work and migrations were local. No push, merge, remote migration, Cloudflare setting change or deployment was performed. The pre-existing untracked `MALCHIN_CODEX_IMPLEMENTATION_BRIEF.md` was preserved.
 
-Final local results: **28 unit/integration tests, 9 main browser groups, 8 Phase 1 groups, 5 marketplace groups, auth/reset workflow, navigation/touch/reduced-motion checks, 4 D1 browser groups and 6 built-page smoke routes passed**. Build, architecture checks, fresh local migrations and deployment dry-run passed. See [VERIFICATION.md](VERIFICATION.md) for commands, evidence and limits. Final smoke tests used `.wrangler/implementation-test-final`; the setup below uses the reusable `.wrangler/implementation-test` path.
+Initial implementation results: **28 unit/integration tests, 9 main browser groups, 8 Phase 1 groups, 5 marketplace groups, auth/reset workflow, navigation/touch/reduced-motion checks, 4 D1 browser groups and 6 built-page smoke routes passed**. These precede the launch audit. See the latest [VERIFICATION.md](VERIFICATION.md) section for fresh results and limits. Initial smoke tests used `.wrangler/implementation-test-final`; the setup below uses the reusable `.wrangler/implementation-test` path.
+
+## Launch preparation follow-up
+
+The [four-commit audit](LAUNCH_AUDIT.md) records findings, migration compatibility, security limits, demonstrations and required business decisions. The [launch runbook](LAUNCH_RUNBOOK.md) specifies `malchin.store`, proposed isolated staging, exact variable/secret names, provider/DNS requirements, secure administrator bootstrap and approval-gated commands. The [staging acceptance checklist](STAGING_CHECKLIST.md) remains unexecuted remotely.
+
+Safe local fixes guard login against a concurrent reset/role change, validate/time-bound provider acceptance, add API/static security headers, preserve cancellation capacity and stock units, and block silent checkout resubmission after an ambiguous response and reload. Migrations 0006/0007 add inventory lifecycle guards and atomic role-change session/token revocation plus auditing. All original migration files and production bindings remain unchanged. The generated release configuration and bootstrap SQL perform no remote action; the initial-admin SQL also refuses a database missing its revocation/audit trigger.
 
 ## Implemented behavior
 
@@ -38,6 +44,8 @@ The one Worker, D1 binding, Vite and custom Malchin JS framework are unchanged. 
 - `0003_marketplace.sql`: product inventory/version/fulfillment attributes, variants, reservations and inventory triggers; immutable order snapshots and indexes.
 - `0004_auth_maintenance.sql`: indexes for expired-auth cleanup and actor audits.
 - `0005_order_write_guards.sql`: transactional assertion that a reservation actually produced an order.
+- `0006_inventory_lifecycle.sql`: completed allocation tracking, cancellation capacity and immutable ordered-product categories.
+- `0007_role_session_revocation.sql`: atomic session/token revocation and audit event on privileged role changes.
 
 Auth owns users/sessions/tokens/throttles/audit SQL; Sellers owns sellers/applications/memberships; Catalog owns products/variants/reservations; Orders owns orders. Orders consumes Catalog's fixed purchase/reservation read contracts and prepared reservation commands. Sensitive seller review, moderation and order-state mutations append audit events in their D1 batch. Architecture tests enforce the expanded ownership map and acyclic public-interface imports.
 
