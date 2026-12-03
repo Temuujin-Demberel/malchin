@@ -1,5 +1,5 @@
 import {json} from '../../../shared/server/http.js';
-import {body,fail,string,choice} from '../../../shared/server/validation.js';
+import {body,fail,string,choice,pageCursor,pageResult} from '../../../shared/server/validation.js';
 import {requireUser,auditStatement} from '../../auth/server/index.js';
 const categories=['cow','sheep','goat','horse','camel','dairy'];
 export async function sellerForUser(db,user){return db.prepare('SELECT seller_id AS id FROM seller_memberships WHERE user_id=?').bind(user.id).first()}
@@ -8,7 +8,7 @@ export async function onboardingAPI(request,env){
  if(!path.startsWith('/api/seller-applications')&&!path.startsWith('/api/admin/seller-applications'))return null;
  const admin=path.startsWith('/api/admin/'),user=await requireUser(request,env,{admin,verified:true}),db=env.DB;
  if(path==='/api/seller-applications/me'&&request.method==='GET')return json({application:await db.prepare('SELECT * FROM seller_applications WHERE user_id=?').bind(user.id).first(),seller:await sellerForUser(db,user)});
- if(path==='/api/admin/seller-applications'&&request.method==='GET')return json({applications:(await db.prepare('SELECT * FROM seller_applications ORDER BY created_at DESC LIMIT 100').all()).results});
+ if(path==='/api/admin/seller-applications'&&request.method==='GET'){const cursor=pageCursor(request);return json(pageResult('applications',(await db.prepare('SELECT * FROM seller_applications ORDER BY created_at DESC,id DESC LIMIT 101 OFFSET ?').bind(cursor).all()).results,cursor))}
  if(path==='/api/seller-applications'&&request.method==='POST'){
   const data=await body(request,['name','phone','province','district','category']);
   const values=[crypto.randomUUID(),user.id,string(data.name,2,100),string(data.phone,8,8),string(data.province,2,100),string(data.district,2,100),choice(data.category,categories)];
@@ -19,7 +19,7 @@ export async function onboardingAPI(request,env){
  }
  const match=path.match(/^\/api\/admin\/seller-applications\/([a-f0-9-]+)$/);
  if(match&&request.method==='PATCH'){
-  const data=await body(request,['decision','note']),decision=choice(data.decision,['approved','rejected']),note=string(data.note||' ',0,1000),id=match[1];
+  const data=await body(request,['decision','note']),decision=choice(data.decision,['approved','rejected']),note=string(data.note??'',0,1000),id=match[1];
   const application=await db.prepare('SELECT * FROM seller_applications WHERE id=?').bind(id).first();
   if(!application)fail(404,'not_found');if(application.status!=='pending')fail(409,'invalid_transition');
   const statements=[];

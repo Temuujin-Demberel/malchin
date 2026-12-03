@@ -4,3 +4,10 @@ export async function apiRequest(path,{method='GET',data,signal,headers={}}={}){
  let result;try{result=await response.json()}catch{throw new Error('Серверийн хариу буруу байна. Дахин оролдоно уу.')}
  if(!response.ok){const error=new Error(messages[result.error]||'Үйлчилгээ түр боломжгүй байна. Дахин оролдоно уу.');error.code=result.error;error.status=response.status;throw error}return result;
 }
+/** Follow bounded server pages; never silently omit older private records. */
+export async function apiCollection(path,key,{signal}={}){
+ const rows=[],seen=new Set();let cursor=0;
+ do{const result=await apiRequest(path+'?cursor='+cursor,{signal});if(!Array.isArray(result[key]))throw new Error('Серверийн хариу буруу байна.');for(const row of result[key])if(!seen.has(row.id)){seen.add(row.id);rows.push(row)}
+  const next=result.nextCursor;if(next!==null&&(!Number.isSafeInteger(next)||next<=cursor))throw new Error('Серверийн хариу буруу байна.');cursor=next;
+ }while(cursor!==null);return {[key]:rows};
+}

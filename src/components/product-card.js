@@ -1,5 +1,5 @@
 import { define, emit, upgradeProperties } from '../framework/index.js';
-import { money, listingLabel, sellerLabel } from '../shared/format.js';
+import { catalogPrice, listingLabel, sellerLabel } from '../shared/format.js';
 import { styleShadow, baseCSS, heart, arrow } from './shared.js';
 
 export class ProductCard extends HTMLElement {
@@ -33,7 +33,7 @@ export class ProductCard extends HTMLElement {
   #render() {
     const p=this.#product; if(!p) return;
     const root=this.shadowRoot;
-    for(const [selector,text] of Object.entries({'.title':p.title,'.price':money(p.price),'.weight':p.weight,'.location':p.location,'.avatar':p.initials,'.name':p.seller})) root.querySelector(selector).textContent=text;
+    for(const [selector,text] of Object.entries({'.title':p.title,'.price':catalogPrice(p),'.weight':p.weight,'.location':p.location,'.avatar':p.initials,'.name':p.seller})) root.querySelector(selector).textContent=text;
     root.querySelector('.seller-copy small').textContent=sellerLabel(p);
     root.querySelector('.listing-label').textContent=listingLabel(p);
     const img=root.querySelector('img'); img.alt=p.title;

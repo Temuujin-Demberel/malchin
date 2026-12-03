@@ -24,5 +24,8 @@ try{
  assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('99112233')),false);
  await page.goto(base+'/#/account');await page.getByRole('button',{name:'Гарах',exact:true}).click();await page.locator('input[name=email]').waitFor();
  assert.equal((await page.request.get(base+'/api/seller-applications/me')).status(),401);
+ await page.getByRole('button',{name:'Нууц үг мартсан',exact:true}).click();await page.locator('[name=email]').fill(email);await page.getByRole('button',{name:'Сэргээх холбоос авах',exact:true}).click();
+ await page.getByRole('link',{name:'Туршилтын холбоос нээх'}).click();await page.locator('[name=password]').fill('Updated local password!');await page.getByRole('button',{name:'Баталгаажуулах',exact:true}).click();
+ await page.locator('[name=email]').fill(email);await page.locator('[name=password]').fill('Updated local password!');await page.getByRole('button',{name:'Нэвтрэх',exact:true}).click();await page.getByText('Имэйл баталгаажсан',{exact:true}).waitFor();
  assert.deepEqual(errors,[]);console.log('PASS real Worker/browser registration, cookie, persistence, verification, login, pending onboarding and logout');
 }finally{await browser.close()}

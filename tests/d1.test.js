@@ -7,7 +7,7 @@ import {loadCatalog,getProducts} from '../src/modules/catalog/client/index.js';
 
 /** SQLite exercises real SQL/constraints; Wrangler/browser checks exercise the D1 runtime. */
 function database(){
- const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');db.exec(fs.readFileSync(new URL('../migrations/0001_catalog.sql',import.meta.url),'utf8'));
+ const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');for(const file of fs.readdirSync(new URL('../migrations/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort())db.exec(fs.readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  const binding={prepare(sql){return {bind(...args){return {async all(){return {results:db.prepare(sql).all(...args)}},async first(){return db.prepare(sql).get(...args)||null}}}}}};
  return {db,env:{DB:binding}};
 }

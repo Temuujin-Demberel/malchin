@@ -23,5 +23,8 @@ try {
   assert.equal(await page.locator('#page-header .nav-toggle').evaluate(n=>getComputedStyle(n).fontWeight),'700');
   await page.screenshot({path:`test-results/navigation/catalog-${width}.png`,fullPage:true});checks++;
  }
- console.log('PASS navigation keyboard, click, outside dismissal, route closure and layout:',checks,'widths');
+ const touch=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:844}}),mobilePage=await touch.newPage();
+ await mobilePage.goto(base,{waitUntil:'networkidle'});await mobilePage.locator('#top .mobile-menu').tap();await mobilePage.locator('#top .nav-toggle').tap();await mobilePage.locator('#top .nav-options a[href="#/products?category=dairy"]').tap();await mobilePage.locator('mc-product-card').waitFor();assert.equal(await mobilePage.locator('#page-header .mobile-menu').getAttribute('aria-expanded'),'false');
+ await mobilePage.emulateMedia({reducedMotion:'reduce'});assert.equal(await mobilePage.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior),'auto');await touch.close();
+ console.log('PASS navigation keyboard, click, outside dismissal, route closure and layout:',checks,'widths; mobile touch and reduced motion');
 } finally {await browser.close()}

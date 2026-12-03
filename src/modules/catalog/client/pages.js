@@ -41,5 +41,11 @@ export function detailPage(target,api,id){
  const delivery=field('Хүлээн авах хэлбэр','delivery',[['pickup','Өөрөө очиж авах'],['delivery','Хүргэлтээр авах']]);
  const specs=el('dl',{class:'detail-specs'},[['Жин / хэмжээ',p.weight],['Байршил',p.location],['Ангилал',categories.find(c=>c.id===p.category).title],['Зар',listingLabel(p)]].map(([name,value])=>el('div',{},el('dt',{text:name}),el('dd',{text:value}))));
  target.append(breadcrumb(p.title),el('div',{class:'detail-layout'},el('div',{},el('img',{class:'detail-photo',src:p.image,alt:p.title,width:760,height:690,fetchpriority:'high'}),notice()),el('section',{class:'detail-summary'},el('p',{class:'eyebrow',text:categories.find(c=>c.id===p.category).title}),el('h1',{text:p.title}),el('p',{text:p.note}),el('strong',{class:'price',text:money(p.price)}),specs,el('div',{class:'seller-profile'},el('span',{class:'avatar',text:p.initials}),el('div',{},el('strong',{text:p.seller}),el('p',{text:`${sellerLabel(p)} · ${p.location}`}))),delivery,el('div',{class:'page-actions'},el('button',{class:'btn btn-primary',text:'Захиалгын ноорог үүсгэх',onclick:()=>{api.addDraft(p.id,delivery.querySelector('select').value);api.navigate('/orders')}}),save),el('p',{class:'sample-notice',text:'Ноорог зөвхөн энэ хөтөчид хадгалагдана. Малчинд захиалга илгээгдэхгүй.'}))),el('div',{class:'page-actions'},link('Бүх бүтээгдэхүүн','/products','btn btn-outline')));
- return {update(){const liked=api.favorites().includes(p.id);save.textContent=liked?'♥ Хадгалсан':'♡ Хадгалах';save.setAttribute('aria-pressed',String(liked))}};
+ let dispose;
+ if(!p.isSample&&!p.sellerIsSample){
+  const host=el('section',{class:'checkout-panel surface-panel'}),summary=target.querySelector('.detail-summary'),actions=summary.querySelector('.page-actions');
+  const draft=el('details',{class:'local-draft'},el('summary',{text:'Хөтөчид ноорог хадгалах'}),delivery,el('div',{class:'page-actions'},actions.querySelector('.btn-primary')),summary.querySelector(':scope > .sample-notice'));
+  summary.append(host,draft);dispose=api.checkoutPanel(host,p);target.querySelector('.detail-photo').after(el('p',{class:'sample-notice',text:'Төлөөлөх зураг. Тухайн мал, бүтээгдэхүүний бодит зураг биш.'}));summary.querySelector(':scope > .price').prepend('Эхлэх үнэ: ');
+ }
+ return {dispose,update(){const liked=api.favorites().includes(p.id);save.textContent=liked?'♥ Хадгалсан':'♡ Хадгалах';save.setAttribute('aria-pressed',String(liked))}};
 }

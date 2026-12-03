@@ -18,4 +18,7 @@
  .site-header .main-nav.is-open { overflow-y:auto; }
  .nav-options { position:static; margin-top:.5rem; max-width:none; box-shadow:none; }
 }
-@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *,*::before,*::after { transition-duration:0s; } }
+@media(prefers-reduced-motion:reduce) {
+ :root { scroll-behavior:auto; }
+ .site-header .main-nav :is(a,.nav-toggle),.site-header .seller-header-button,.homepage-intro .hero-cta .btn,.category-card,.product-card,.product-card img { transition:none; }
+}

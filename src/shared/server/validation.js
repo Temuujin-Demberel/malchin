@@ -14,3 +14,5 @@ export function string(value,min=1,max=180){if(typeof value!=='string'||value.tr
 export function integer(value,min=0,max=1000000000){if(!Number.isSafeInteger(value)||value<min||value>max)fail(400,'invalid_fields');return value}
 export function choice(value,values){if(!values.includes(value))fail(400,'invalid_fields');return value}
 export function email(value){const result=string(value,3,254).toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result))fail(400,'invalid_fields');return result}
+export function pageCursor(request){const value=new URL(request.url).searchParams.get('cursor')??'0';if(!/^\d+$/.test(value))fail(400,'invalid_pagination');return integer(Number(value),0,1000000)}
+export function pageResult(key,rows,cursor){return {[key]:rows.slice(0,100),nextCursor:rows.length>100?cursor+100:null}}

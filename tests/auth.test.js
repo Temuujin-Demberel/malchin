@@ -59,3 +59,14 @@ test('Seller application requires verified account and an administrator approval
   assert.equal((await admin.call(path,{decision:'approved'},'PATCH')).status,409);assert.equal(db.prepare('SELECT count(*) AS n FROM audit_events').get().n,1);
  }finally{db.close()}
 });
+test('Expired sessions, missing mail configuration, oversized JSON and production test-transport isolation',async()=>{
+ const {db,env}=database(),c=client(env);try{
+  await c.call('/api/auth/register',{name:'Тест',email:'test@example.mn',password});
+  delete env.MAILER;env.LOCAL_AUTH='1';env.LOCAL_EMAIL_TEST='1';
+  assert.equal((await c.call('/api/auth/send-verification',{})).status,503,'test transport cannot run on HTTPS production origin');
+  assert.equal((await c.call('/api/auth/forgot-password',{email:'absent@example.mn'})).status,503);
+  assert.equal((await c.call('/api/auth/register',{name:'x'.repeat(17000),email:'big@example.mn',password})).status,413);
+  db.exec('UPDATE sessions SET expires_at=0');assert.equal((await c.call('/api/auth/me')).data.user,null);
+  assert.equal((await c.call('/api/auth/send-verification',{})).status,401);
+ }finally{db.close()}
+});

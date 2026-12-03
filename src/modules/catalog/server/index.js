@@ -2,3 +2,4 @@
 import {createReadEndpoint} from '../../../shared/server/http.js';
 import {productRepository} from './repository.js';
 export const catalogAPI=createReadEndpoint({collection:'products',singular:'product',repository:productRepository});
+export {marketplaceCatalogAPI,orderableProductReadModel,reservationReadModel,reservationStatement,releaseReservationStatement} from './manage.js';

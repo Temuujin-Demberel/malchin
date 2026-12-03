@@ -7,7 +7,7 @@ const publicUser=u=>({id:u.id,email:u.email,name:u.name,role:u.role,emailVerifie
 const cookieName=env=>localAuth(env)?'malchin_local':'__Host-malchin';
 function cookie(env,token,age=lifetime){return `${cookieName(env)}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${localAuth(env)?'':'; Secure'}`}
 function requestToken(request,env){return request.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(cookieName(env)+'='))?.split('=')[1]||''}
-function password(value){if(typeof value!=='string'||value.length<12||value.length>128)fail(400,'password_length');return value}
+function password(value){if(typeof value!=='string'||value.length<12||value.length>128||!value.trim())fail(400,'password_length');return value}
 export function checkOrigin(request,env){
  if(!env.AUTH_ORIGIN)fail(503,'auth_unconfigured');
  const url=new URL(env.AUTH_ORIGIN);
@@ -23,8 +23,9 @@ export async function requireUser(request,env,{admin=false,verified=false}={}){
  const user=await currentUser(request,env);if(!user)fail(401,'login_required');
  if(admin&&user.role!=='admin')fail(403,'forbidden');if(verified&&!user.emailVerified)fail(403,'email_verification_required');return user;
 }
-export function auditStatement(db,user,action,subject){return db.prepare('INSERT INTO audit_events(id,actor_id,action,subject_id) VALUES(?,?,?,?)').bind(crypto.randomUUID(),user.id,action,String(subject))}
+export function auditStatement(db,user,action,subject){return db.prepare('INSERT INTO audit_events(id,actor_id,action,subject_id) SELECT ?,?,?,? WHERE changes()>0').bind(crypto.randomUUID(),user.id,action,String(subject))}
 async function limit(request,env,action,address=''){
+ await env.DB.batch([env.DB.prepare('DELETE FROM auth_limits WHERE expires_at<=?').bind(now()),env.DB.prepare('DELETE FROM auth_tokens WHERE expires_at<=?').bind(now())]);
  const ip=request.headers.get('CF-Connecting-IP')||'local';
  for(const [scope,value,max] of [['ip',ip,30],...(address?[['email',address,8]]:[])]){
   const key=await tokenHash(`${scope}:${action}:${value}`),time=now();
@@ -79,15 +80,15 @@ export async function authAPI(request,env){
  }
  if(path==='/api/auth/verify-email'||path==='/api/auth/reset-password'){
   const reset=path.endsWith('reset-password'),data=await body(request,reset?['token','password']:['token']);await limit(request,env,'token');
-  const digest=await tokenHash(string(data.token,64,64)),purpose=reset?'reset':'verify';
+  const digest=await tokenHash(string(data.token,64,64)),purpose=reset?'reset':'verify',time=now();
   // A single conditional mutation consumes the token in the same transaction as the credential change.
   const encoded=reset?await hashPassword(password(data.password)):null;
   const update=reset?'password_hash=?,email_verified=1':'email_verified=1';
-  const args=reset?[encoded,digest,purpose,now()]:[digest,purpose,now()];
+  const args=reset?[encoded,digest,purpose,time]:[digest,purpose,time];
   const results=await env.DB.batch([
    env.DB.prepare(`UPDATE users SET ${update} WHERE id=(SELECT user_id FROM auth_tokens WHERE token_hash=? AND purpose=? AND expires_at>?) RETURNING id`).bind(...args),
-   env.DB.prepare('DELETE FROM sessions WHERE user_id=(SELECT user_id FROM auth_tokens WHERE token_hash=? AND purpose=? AND expires_at>?)').bind(digest,purpose,now()),
-   env.DB.prepare('DELETE FROM auth_tokens WHERE user_id=(SELECT user_id FROM auth_tokens WHERE token_hash=? AND purpose=?) AND purpose=?').bind(digest,purpose,purpose)
+   env.DB.prepare('DELETE FROM sessions WHERE user_id=(SELECT user_id FROM auth_tokens WHERE token_hash=? AND purpose=? AND expires_at>?)').bind(digest,purpose,time),
+   env.DB.prepare('DELETE FROM auth_tokens WHERE user_id=(SELECT user_id FROM auth_tokens WHERE token_hash=? AND purpose=? AND expires_at>?)').bind(digest,purpose,time)
   ]);
   if(!results[0].results.length)fail(400,'invalid_token');
   return json({ok:true},200,{'Set-Cookie':cookie(env,'',0)});
