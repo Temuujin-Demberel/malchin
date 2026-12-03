@@ -3,3 +3,4 @@ export {getProducts,findProduct,categories,searchProducts,loadCatalog} from './d
 export {catalogPage,detailPage} from './pages.js';
 export {productView} from './dialog.js';
 export {createCatalogResource} from './resource.js';
+export {listingsPage} from './manage.js';

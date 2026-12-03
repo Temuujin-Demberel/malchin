@@ -1,8 +1,8 @@
 # Pages and approved-design boundary
 
-The approved landing page is preserved in `index.html`, using the unchanged `preview.css`, `preview-homepage.css` and `preview-marketplace.css`. Its original artwork, text, spacing, cards, banners, colors and responsive rules are retained. Only navigation targets and event wiring change to open the new pages. The current approved `index.html` with application rendering disabled is the visual baseline; `preview.html` remains a historical reference. Asset URLs in the active HTML use Vite's public `/images/` paths.
+The active landing page is `index.html`. Phase 1 (2026-12-03) preserves its artwork and overall composition while unifying typography, refining spacing, redesigning the shared footer and clarifying demo behavior. `preview*.css` supplies homepage layout; `src/typography.css` supplies shared text styling; `src/footer.css` supplies the footer. Asset URLs use Vite's public `/images/` paths. `preview.html` is historical, not a current acceptance baseline.
 
-New route styles are scoped to `.subpage-shell` and `.page-content` in `src/pages.css`. Tokens must not redefine the landing page's original `--red`, `--cream`, `--text` and related aliases. This prevents new component themes from changing the approved design.
+Route layouts and shared responsive adjustments live in `src/pages.css`; typography uses shared tokens on all pages. The landing `--red` alias now follows the same muted brand red. The browser visual comparison uses current `index.html` with application JavaScript disabled; it checks rendering consistency, while manual desktop/mobile review checks the intentional redesign.
 
 | Route | Behavior |
 | --- | --- |

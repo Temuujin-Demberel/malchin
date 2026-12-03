@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>МАЛЧИН — Static Preview</title>
+    <title>МАЛЧИН — Монгол нутгийн шим</title>
     <link rel="stylesheet" href="./preview.css">
     <link rel="stylesheet" href="./preview-homepage.css">
     <link rel="stylesheet" href="./preview-marketplace.css">
@@ -14,6 +14,9 @@
     <link rel="stylesheet" href="/src/tokens/semantic.css">
     <link rel="stylesheet" href="/src/tokens/components.css">
     <link rel="stylesheet" href="/src/pages.css">
+    <link rel="stylesheet" href="/src/typography.css">
+    <link rel="stylesheet" href="/src/footer.css">
+    <link rel="stylesheet" href="/src/navigation.css">
     <link rel="preload" as="image" href="/images/hero-approved-landscape.png">
 </head>
 
@@ -28,12 +31,12 @@
                             <path d="M10 14V7M7 7h6" stroke="currentColor" stroke-width="3" stroke-linecap="round">
                             </path>
                         </svg><span>МАЛЧИН</span></a>
-                    <nav class="main-nav " aria-label="Үндсэн цэс"><a href="#/products">Өвлийн идэш</a><a
-                            href="#/products">Бүтээгдэхүүн <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+                    <nav class="main-nav" aria-label="Үндсэн цэс"><a href="#/products">Өвлийн идэш</a><div class="nav-dropdown"><button
+                            type="button" class="nav-toggle" aria-expanded="false">Бүтээгдэхүүн <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
                                 aria-hidden="true" class="">
                                 <path d="m7 10 5 5 5-5"></path>
-                            </svg></a><a href="#/orders">Захиалга</a><a href="#/saved">Хадгалсан</a></nav>
+                            </svg></button><div class="nav-options" hidden><a href="#/products">Бүх бүтээгдэхүүн</a><a href="#/products?category=cow">Үхрийн мах</a><a href="#/products?category=sheep">Хонины мах</a><a href="#/products?category=goat">Ямааны мах</a><a href="#/products?category=horse">Адууны мах</a><a href="#/products?category=camel">Тэмээний мах</a><a href="#/products?category=dairy">Сүү, цагаан идээ</a></div></div><a href="#/orders">Захиалга</a><a href="#/saved">Хадгалсан</a><a href="#/account">Бүртгэл</a></nav>
                     <div class="header-actions"><button type="button" class="header-search icon-button"
                             aria-label="Бүтээгдэхүүн хайх"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
@@ -175,7 +178,7 @@
                                     d="M20.8 8.6c0 4.3-8.8 10.2-8.8 10.2S3.2 12.9 3.2 8.6a4.7 4.7 0 0 1 8.8-2.1 4.7 4.7 0 0 1 8.8 2.1Z">
                                 </path>
                             </svg></button>
-                        <div class="product-info"><button class="product-title">Үхрийн мах (бүтэн)</button><strong
+                        <div class="product-info"><span class="listing-label">Жишиг зар</span><button class="product-title">Үхрийн мах (бүтэн)</button><strong
                                 class="price">2,800,000 ₮</strong>
                             <div class="product-meta"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none"
                                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
@@ -210,7 +213,7 @@
                                     d="M20.8 8.6c0 4.3-8.8 10.2-8.8 10.2S3.2 12.9 3.2 8.6a4.7 4.7 0 0 1 8.8-2.1 4.7 4.7 0 0 1 8.8 2.1Z">
                                 </path>
                             </svg></button>
-                        <div class="product-info"><button class="product-title">Хонины мах (хагас)</button><strong
+                        <div class="product-info"><span class="listing-label">Жишиг зар</span><button class="product-title">Хонины мах (хагас)</button><strong
                                 class="price">950,000 ₮</strong>
                             <div class="product-meta"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none"
                                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
@@ -245,7 +248,7 @@
                                     d="M20.8 8.6c0 4.3-8.8 10.2-8.8 10.2S3.2 12.9 3.2 8.6a4.7 4.7 0 0 1 8.8-2.1 4.7 4.7 0 0 1 8.8 2.1Z">
                                 </path>
                             </svg></button>
-                        <div class="product-info"><button class="product-title">Адууны мах (хагас)</button><strong
+                        <div class="product-info"><span class="listing-label">Жишиг зар</span><button class="product-title">Адууны мах (хагас)</button><strong
                                 class="price">1,600,000 ₮</strong>
                             <div class="product-meta"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none"
                                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
@@ -280,7 +283,7 @@
                                     d="M20.8 8.6c0 4.3-8.8 10.2-8.8 10.2S3.2 12.9 3.2 8.6a4.7 4.7 0 0 1 8.8-2.1 4.7 4.7 0 0 1 8.8 2.1Z">
                                 </path>
                             </svg></button>
-                        <div class="product-info"><button class="product-title">Ааруул (цагаан)</button><strong
+                        <div class="product-info"><span class="listing-label">Жишиг зар</span><button class="product-title">Ааруул (цагаан)</button><strong
                                 class="price">25,000 ₮</strong>
                             <div class="product-meta"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none"
                                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
@@ -306,7 +309,7 @@
                         </div>
                     </article>
                 </div>
-                <p class="prototype-note">* Зураг, үнэ, малчны мэдээлэл нь дизайны жишиг өгөгдөл бөгөөд бодит зар биш.
+                <p class="prototype-note">Жишиг зарыг захиалахгүй. Бодит зарын хүсэлтийг малчин баталгаажуулна. Цахим төлбөр авахгүй.
                 </p>
             </section>
         </div>
@@ -346,8 +349,8 @@
                             <circle cx="18" cy="20" r="1"></circle>
                         </svg></div>
                     <div class="step-content">
-                        <h3>2. Захиалах</h3>
-                        <p>Бүтэн эсвэл тал, хүргэлт эсвэл өөрөө очиж авах сонголтоо хийнэ.</p>
+                        <h3>2. Хүсэлт илгээх</h3>
+                        <p>Нэвтэрч, бодит зарын сонголт болон хүлээн авах хэлбэрээ тохируулна.</p>
                     </div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
                         class="step-arrow">
@@ -364,25 +367,33 @@
                             <circle cx="18" cy="18" r="2"></circle>
                         </svg></div>
                     <div class="step-content">
-                        <h3>3. Хүлээн авах</h3>
-                        <p>Малчнаас шууд, шинэхэн бүтээгдэхүүнээ хүлээн авна.</p>
+                        <h3>3. Баталгаажуулалт</h3>
+                        <p>Малчин хүсэлтийг баталгаажуулна. Цахим төлбөр авахгүй.</p>
                     </div>
                 </div>
             </div>
         </section>
     </main>
     <footer class="footer">
-        <div class="container footer-inner">
-            <div><a class="brand" href="#/" aria-label="МАЛЧИН — нүүр хуудас"><svg class="brand-mark"
-                        viewBox="0 0 54 32" fill="none" aria-hidden="true">
-                        <path
-                            d="M2 20C8 16 13 6 19 7c6 1 8 13 16 12 6-1 8-8 17-8-7 6-10 16-20 16-10 0-12-9-18-9-4 0-8 3-12 2Z"
-                            fill="currentColor"></path>
-                    </svg><span>МАЛЧИН</span></a>
-                <p>Монгол нутгийн шим — малчнаас таны гэрт.</p>
+        <div class="footer-inner">
+            <div class="footer-main">
+                <div class="footer-brand">
+                    <a class="brand" href="#/" aria-label="МАЛЧИН — нүүр хуудас">
+                        <svg class="brand-mark" viewBox="0 0 64 36" fill="none" aria-hidden="true"><path d="M5 17h13q7 0 7 8v3h7v-9q0-6 7-6h12q8 0 9-7" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 14V7M7 7h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                        <span>МАЛЧИН</span>
+                    </a>
+                    <p>Монгол нутгийн шим.<br>Малчнаас таны гэрт.</p>
+                </div>
+                <nav aria-labelledby="footer-marketplace">
+                    <h2 id="footer-marketplace">Бүтээгдэхүүн</h2>
+                    <div class="footer-links"><a href="#/products">Бүх бүтээгдэхүүн</a><a href="#/products?category=dairy">Сүү, цагаан идээ</a><a href="#/saved">Хадгалсан бүтээгдэхүүн</a></div>
+                </nav>
+                <nav aria-labelledby="footer-guide">
+                    <h2 id="footer-guide">Танд хэрэгтэй</h2>
+                    <div class="footer-links"><a href="#/how-it-works">Хэрхэн ажиллах вэ?</a><a href="#/orders">Миний захиалга</a><a href="#/sell">Малчнаар бүртгүүлэх</a><a href="#/account">Миний бүртгэл</a></div>
+                </nav>
             </div>
-            <div class="footer-links"><a href="#/products">Бүтээгдэхүүн</a><a href="#/products">Өвлийн
-                    идэш</a><button>Малчнаар бүртгүүлэх</button></div><small>© 2026 МАЛЧИН · Дизайны прототип</small>
+            <div class="footer-bottom"><small>© 2026 МАЛЧИН</small><p>Жишиг зарыг захиалахгүй. Бодит зарын хүсэлтийг малчин баталгаажуулна. Цахим төлбөр болон хүргэлтийн байгууллагын үйлчилгээ холбогдоогүй.</p></div>
         </div>
     </footer>
     <div id="page-shell" class="subpage-shell" hidden>

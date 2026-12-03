@@ -89,13 +89,11 @@ try{
   await page.reload({waitUntil:'networkidle'});assert.equal(await page.locator('.order-row').count(),1);
   await page.locator('.order-row button').click();await page.locator('.empty-state').waitFor();
  });
- await check('Seller validation, hook state, success focus, no personal-data persistence',async()=>{
-  await go('/sell');await page.locator('.registration-form button').click();assert.equal(await page.locator('.form-success').count(),0);
-  for(const [name,value] of Object.entries({name:'Бат',phone:'99112233',province:'Архангай',district:'Цэнхэр'}))await page.locator(`input[name=${name}]`).fill(value);
-  await page.locator('input[type=checkbox]').check();await page.locator('.registration-form button').click();await page.locator('.form-success').waitFor();
-  assert.equal(await page.locator('.form-success').evaluate(node=>node===document.activeElement),true);
-  assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('99112233')),false);
-  await page.locator('.form-success button').click();assert.equal(await page.locator('input[name=name]').inputValue(),'');
+ await check('Seller onboarding requires a real account',async()=>{
+  await go('/sell');await page.locator('#page-content a[href="#/account"]').waitFor();
+  assert.equal(await page.locator('.registration-form').count(),0);
+  await page.locator('#page-content a[href="#/account"]').click();await page.locator('input[name=email]').waitFor();
+  assert.equal(await page.locator('input[name=password]').getAttribute('type'),'password');
  });
  await check('Deep links, missing product and unknown route recovery',async()=>{
   for(const path of ['/products/999','/unknown','/products/%E0%A4%A']){await go(path);assert.equal(await page.locator('#page-content h1').textContent(),'Хуудас олдсонгүй')}

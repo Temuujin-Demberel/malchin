@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const base=process.env.BASE_URL||'http://127.0.0.1:8787';
 const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE||(process.platform==='win32'?'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe':undefined)});
 const page=await browser.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
-const sql=command=>execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','malchin-catalog','--local','--command',command],{stdio:'pipe'});
+const sql=command=>execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','malchin-catalog','--local',...(process.env.D1_TEST_STATE?['--persist-to',process.env.D1_TEST_STATE]:[]),'--command',command],{stdio:'pipe'});
 try{
  const first=await (await fetch(base+'/api/products?limit=2')).json();assert.equal(first.products.length,2);assert.equal(first.nextCursor,2);
  const seller=await (await fetch(base+'/api/sellers/1')).json();assert.equal(seller.seller.name,'Бат-Эрдэнэ');

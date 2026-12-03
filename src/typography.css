@@ -1,0 +1,56 @@
+/* Shared type contract for the live homepage, routes and component lab.
+   Layout lives in preview*.css/pages.css; Shadow DOM consumes the same tokens. */
+:root {
+  font-family:var(--font-body);
+  color:var(--color-txt-default);
+  background:var(--color-bg-default);
+  --red:var(--color-primary);
+  --red-deep:var(--color-primary-dark);
+}
+body { font-size:var(--size-txt-1); line-height:var(--line-body); }
+button,input,select,textarea { font:inherit; }
+button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
+:is(button,a,input,select,textarea):focus-visible { outline:var(--focus-ring); outline-offset:var(--focus-offset); }
+h1,h2,h3,p { overflow-wrap:anywhere; }
+h1,h2 { font-family:var(--font-heading); font-weight:var(--weight-bold); line-height:var(--line-tight); }
+h3,strong,b { font-weight:var(--weight-semibold); }
+small { font-size:var(--size-txt-xs); line-height:var(--line-normal); }
+.brand { font:var(--weight-bold) clamp(1.25rem,2vw,1.75rem)/1.2 var(--font-body); letter-spacing:.02em; }
+.seller-header-button,.btn { font-size:var(--size-txt-sm); font-weight:var(--weight-bold); line-height:var(--line-normal); }
+.btn { min-height:var(--height-control); padding:var(--space-3) var(--space-6); white-space:normal; text-align:center; }
+.eyebrow { font-size:var(--size-txt-xs); font-weight:var(--weight-semibold); line-height:var(--line-normal); letter-spacing:.08em; }
+.hero h1 { font-size:clamp(2.25rem,4.7vw,5.5rem); letter-spacing:-.025em; }
+.hero h1 > span { font-size:1.1em; }
+.hero-desc { font-size:clamp(1rem,1.4vw,1.375rem); line-height:var(--line-body); }
+.hero-cta .btn { font-size:var(--size-txt-1); }
+.category-bottom { font-family:var(--font-body); }
+.category-copy strong { font-size:var(--size-txt-2); line-height:var(--line-tight); }
+.category-copy small { font-size:var(--size-txt-xs); }
+.promo-copy h2,.section-header h2 { font-size:clamp(1.75rem,3vw,2.75rem); letter-spacing:-.02em; }
+.promo-copy p:not(.eyebrow),.step-content p { font-size:var(--size-txt-1); line-height:var(--line-body); }
+.promo-copy .btn,.view-all,.section-header > a,.filter-tabs button { font-size:var(--size-txt-sm); font-weight:var(--weight-semibold); line-height:var(--line-normal); }
+.product-title { font:var(--weight-semibold) var(--product-card-title-size)/1.4 var(--font-body); }
+.price { font-size:var(--product-card-price-size); font-weight:var(--weight-bold); line-height:var(--line-normal); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.product-meta { font-size:var(--size-txt-sm); line-height:var(--line-normal); }
+.seller-avatar { font-size:var(--size-txt-sm); font-weight:var(--weight-semibold); }
+.seller-name { line-height:var(--line-normal); }
+.seller-name span { font-size:var(--size-txt-sm); font-weight:var(--weight-medium); }
+.seller-name small,.source-pill { font-size:var(--size-txt-xs); line-height:var(--line-normal); }
+.listing-label { font-size:var(--size-txt-xs); line-height:var(--line-normal); color:var(--color-txt-muted); margin-bottom:var(--space-2); }
+.details-link,.active-filter,.prototype-note,.sample-notice { font-size:var(--size-txt-sm); line-height:var(--line-body); }
+.prototype-note { color:var(--color-txt-muted); }
+.step-content h3,.empty-state h3 { font:var(--weight-semibold) var(--size-txt-lg)/1.4 var(--font-body); }
+.empty-state p { font-size:var(--size-txt-1); line-height:var(--line-body); }
+.modal-body h2 { font-size:var(--font-size-2xl); }
+.modal-body p,.seller-form input { font-size:var(--size-txt-1); line-height:var(--line-body); }
+.modal-specs,.demo-feedback,.seller-form label,.search-hint { font-size:var(--size-txt-sm); line-height:var(--line-normal); }
+.search-inner input { font-size:var(--size-txt-lg); }
+.page-content h1,.page-content h2 { font-weight:var(--weight-bold); line-height:var(--line-tight); }
+.page-content p { line-height:var(--line-body); }
+.page-content :is(input,select,textarea) { font-size:var(--size-txt-1); font-weight:var(--weight-regular); line-height:var(--line-normal); }
+.page-content .order-row h2 { font-weight:var(--weight-semibold); line-height:1.4; }
+.page-content label { font-weight:var(--weight-bold); }
+@media(max-width:600px) {
+  .hero h1 { font-size:clamp(2.125rem,8.5vw,3.25rem); }
+  .hero-cta .btn { font-size:var(--size-txt-sm); }
+}

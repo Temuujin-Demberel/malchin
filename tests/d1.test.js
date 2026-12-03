@@ -7,7 +7,7 @@ import {loadCatalog,getProducts} from '../src/modules/catalog/client/index.js';
 
 /** SQLite exercises real SQL/constraints; Wrangler/browser checks exercise the D1 runtime. */
 function database(){
- const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');db.exec(fs.readFileSync(new URL('../migrations/0001_catalog.sql',import.meta.url),'utf8'));
+ const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');for(const file of fs.readdirSync(new URL('../migrations/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort())db.exec(fs.readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  const binding={prepare(sql){return {bind(...args){return {async all(){return {results:db.prepare(sql).all(...args)}},async first(){return db.prepare(sql).get(...args)||null}}}}}};
  return {db,env:{DB:binding}};
 }
@@ -15,6 +15,7 @@ const req=(path,method='GET')=>new Request('https://malchin.test'+path,{method})
 test('D1 catalog SQL supports pagination and public seller joins',async()=>{
  const {db,env}=database();try{
   const first=await (await handleAPI(req('/api/products?limit=2'),env)).json();assert.deepEqual(first.products.map(p=>p.id),[1,2]);assert.equal(first.nextCursor,2);assert.equal(first.products[0].seller,'Бат-Эрдэнэ');
+  assert.equal(first.products[0].isSample,1);assert.equal(first.products[0].sellerIsSample,1);
   const second=await (await handleAPI(req('/api/products?limit=2&cursor=2'),env)).json();assert.deepEqual(second.products.map(p=>p.id),[3,4]);assert.equal(second.nextCursor,null);
   const seller=await (await handleAPI(req('/api/sellers/1'),env)).json();assert.equal(seller.seller.location,'Хөвсгөл');assert.equal('phone' in seller.seller,false);
   db.prepare('UPDATE products SET price=? WHERE id=?').run(12345,1);const detail=await (await handleAPI(req('/api/products/1'),env)).json();assert.equal(detail.product.price,12345);

@@ -1,4 +1,88 @@
-# Verification — 18 November 2026
+# Verification
+
+## Existing-deployment pre-launch inspection — 3 December 2026
+
+Current direction and full evidence: [PRELAUNCH.md](PRELAUNCH.md). Separate staging is deferred by the owner. This section supersedes earlier statements that production had not been inspected and the earlier unresolved dependency-audit result.
+
+| Check actually performed this turn | Result |
+| --- | --- |
+| Local Git/scripts/configuration | Branch started at `codex/marketplace-implementation` / `8addeb1`; only the pre-existing brief was untracked. `deploy:worker` still implicitly migrates remotely; no deployment script/pipeline or binding was changed. |
+| Remote Git ref | Read-only `git ls-remote` confirms main `debdc313ba0331f34f6ac055aac0cf37d1bff346`. GitHub connector access failed; no push/fetch/merge was performed. |
+| Cloudflare serving deployment | `deployments list`, `deployments status --json` and version details confirm deployment `6d17967b-b1a3-4492-b95a-5aedfe022ea1`, version `13bba85a-e0eb-4eaa-a643-a7d6f4b5b863`, 100% traffic, deployed 19 November 2026. |
+| Live configuration | Version and Worker settings both bind the expected D1 UUID and ASSETS. Existing Custom Domain malchin.store confirmed. Only these two bindings exist; secret list empty. workers.dev and previews enabled. |
+| Live public requests | Homepage and catalog 200; auth/me 404. Existing workers.dev hostname also publicly 200. GETs only; no online registration, email request, order or other mutation. |
+| Live frontend identity | Built remote-main commit in an ignored isolated source directory. Four homepage JS/CSS files are byte-identical to live assets; HTML matches after removing carriage returns. Backend Git SHA is not annotated on the serving version, so no unsupported exact backend-source claim is made. |
+| Live D1 SELECT/PRAGMA inspection | 0001 alone applied; four sample products/four sellers, no account/order schema. quick_check ok, foreign-key check empty; all query results report zero rows written and changed_db:false. |
+| Requested backup | Export downloaded to `.wrangler/prelaunch/malchin-catalog-20261203-145100.sql`, 4,585 bytes; SHA-256 `3faf8ebfd0c0db1647bdfbb35222e72c5e268f2a90fbbe6d8affb604ea4ef74c`. Recovery bookmark recorded in PRELAUNCH.md. Export may briefly pause queries but does not modify business data. |
+| Actual export restore/upgrade | Restored in-memory SQLite and separately local Wrangler D1 at `.wrangler/prelaunch/restore-test`; applied 0002–0007 locally, preserved every existing product/seller field, integrity/FKs passed, zero accounts/orders invented. Local marketplace preflight returned eight zero anomaly/guard counts. |
+| New backup verifier | `node scripts/verify-prelaunch-backup.js <actual-backup>` passed. Unit coverage also rejects corrupt exports, unknown/newer migration baselines and paths outside the backup directory. |
+| `npm test` | **40 passed, 0 failed**, including the new backup regression and previous auth/security/ownership/inventory tests. |
+| `npm run build` | Passed, 53 modules; all three architecture checks passed. |
+| Existing-resource release config and dry run | Generator/checker passed; `wrangler deploy --dry-run --config .wrangler/release/production.json` passed, 63.38 KiB Worker / gzip 17.67 KiB. No upload/deployment. Proposed mail sender remains unverified. |
+| Fresh online npm audit | **0 vulnerabilities reported**, using `npm audit --cache .npm-cache --json`. The previous approval-service/network obstacle no longer blocked this check. No dependency change was needed. |
+| Access/DNS/build configuration API | 403 for Access app listing, DNS API and Workers Builds triggers; current credential lacks those inspection capabilities. Worker/domain/zone/D1 metadata worked. No inference that the inaccessible policy/pipeline is configured correctly. |
+| Public mail DNS | Default Resend root/auth-subdomain DKIM/SPF/MX names and auth-subdomain DMARC returned ENOTFOUND on the resolver used; no conclusion about other selectors/providers. |
+
+The first Cloudflare check failed inside restricted networking; the approved network-enabled retry succeeded without manual login or credential disclosure. An initial isolated old-source build used the wrong working directory and failed; rerunning from the archived source directory passed and supplied the matching asset evidence. No application workaround was required.
+
+This turn changed operator tooling/tests and documentation, not runtime UI/backend logic. Browser mutation/visual suites were not repeated; their prior local results below remain historical. Real hosted verification/reset, admin bootstrap, seller/order writes, Access enforcement and CPU/load acceptance are pending the explicit online-test/deployment approvals. The backup and sanitized inspection artifacts remain ignored under `.wrangler/prelaunch/`; they are not part of Git.
+
+## Production launch preparation — 3 December 2026
+
+Branch: `codex/marketplace-implementation`, audited starting at `b5c082e`. The only pre-existing uncommitted file was `MALCHIN_CODEX_IMPLEMENTATION_BRIEF.md`, preserved untouched. This section supersedes earlier test counts for this work. Findings and limitations are in [LAUNCH_AUDIT.md](LAUNCH_AUDIT.md); configuration/commands and approval gates are in [LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md).
+
+| Fresh check actually run | Result |
+| --- | --- |
+| `npm test`, Node 24.12.0 | **39 passed, 0 failed**. Includes login/reset race, mail rejection/receipt/failure cleanup, token races, headers, role revocation, upgrade boundaries 0001–0005, completion backfill, bootstrap refusal/atomic audit, config isolation, cancellation headroom, terminal allocations, concurrent state changes and injected rollback failures. |
+| `npm run build` | Passed, 53 frontend modules; all 3 architecture checks passed. Built again after checkout recovery changes. |
+| `npm run db:migrate:local -- --persist-to .wrangler/implementation-test-launch-audit` | All 7 migrations accepted by a fresh local workerd/D1 database. No remote migration. |
+| Original migration comparison | 0001–0005 byte-identical to `git show b5c082e:migrations/<file>`. Existing `wrangler.jsonc`, package manifest and lockfile unchanged. |
+| `node tests/browser.js`, `BASE_URL=http://127.0.0.1:5173` | All 9 groups passed. |
+| `node tests/phase1-browser.js`, same base | All 8 groups passed, including 320–1440px, Cyrillic font coverage, shared typography, footer links, sample/loading/error/empty states. |
+| `node tests/navigation-browser.js`, same base | All 5 widths plus touch and reduced-motion checks passed. |
+| `node tests/auth-browser.js`, same base | Actual local Worker/D1 registration, cookie persistence, verification, login, seller application, logout and password reset passed using explicit local mail transport. |
+| `node tests/marketplace-browser.js`, same base, `D1_TEST_STATE=.wrangler/implementation-test-launch-audit` | **6 groups passed**, including real D1 competing requests, approval/ownership, price snapshots, fulfillment/cancellation/moderation, role-promotion session revocation, two lost post-commit responses replaying one order, and the reload/history safeguard. |
+| `node tests/d1-browser.js`, same base/state | All 4 groups passed; temporary seed changes restored. |
+| `wrangler d1 execute ... --local --persist-to .wrangler/implementation-test-launch-audit --file scripts/preflight-marketplace.sql` | quick_check `ok`, foreign-key results empty, all eight anomaly/guard counts zero. Synthetic test accounts and orders remain only in disposable local state. |
+| `node tests/production.js`, `BASE_URL=http://127.0.0.1:8787` | All 6 built routes passed after rebuilding/restarting the local Worker. Images decoded; no failing response/runtime assertions. This is **not** a hosted production test. |
+| Explicit GET `/` and `/api/auth/me` on local Worker | 200; no-referrer, DENY framing and CSP frame-ancestors assertions passed on both static HTML and API. Wrangler parsed the static `_headers` rule. |
+| Production release generator/checker + `wrangler deploy --dry-run --config .wrangler/release/production.json` | Passed; no upload/deployment. Proposed exact origin/sender, existing DB binding and disabled alternate hosts packaged successfully. |
+| Staging configuration guard + dry run | Passed with a clearly named **synthetic UUID fixture**, `test-results/staging-packaging-fixture.json`; Worker bundle 63.33 KiB / gzip 17.66 KiB. This proves local packaging only; no staging D1 exists or was provisioned by this work. Missing/shared D1 IDs and unsafe configuration are rejected by tests. |
+| `git diff --check` | Passed; Windows LF/CRLF notices are not validation failures. |
+| Fresh `npm audit --cache .npm-cache --json` | **Not verified.** Restricted-network attempt failed to reach the registry. The elevated retry was not executed because automatic approval review hit a usage limit; this was a review-service failure, not a security finding. Earlier zero-advisory results below are historical, not a current audit. |
+
+Tests used Windows Edge and the local Worker on 8787 with Vite on 5173, `AUTH_ORIGIN=http://127.0.0.1:5173`, `LOCAL_AUTH=1`, `LOCAL_EMAIL_TEST=1`. Workspace-local Wrangler logs/registry were used. Reports/screenshots are ignored under `test-results/`; current mobile checkout and desktop administration screenshots were opened and visually reviewed. The local Worker was restarted after the final build to avoid stale asset indexes. No claim is made about Safari/Firefox/physical mobile rendering.
+
+Two development test failures were corrected before the passing runs: a brace typo in the new test's race interceptor and a network-error locator with one incorrect Mongolian word. The marketplace test was rerun successfully after the locator correction. These were test defects, not bypassed assertions. The final unit suite was rerun after adding the missing-trigger bootstrap refusal test.
+
+**Not performed:** any push/merge, remote resource creation, production/staging schema inspection, remote migration/bootstrap, DNS/secret/Access change, real provider delivery, production CPU/load test, deployment or live-browser test. Staging acceptance is pending in [STAGING_CHECKLIST.md](STAGING_CHECKLIST.md). Domain ownership was supplied by the user, not independently verified. Production launch remains blocked by the operational/business gates in the runbook.
+
+## Initial marketplace implementation — 3 December 2026 (earlier run)
+
+Branch: `codex/marketplace-implementation`. Latest implementation details, file inventory, local setup and launch blockers are in [IMPLEMENTATION.md](IMPLEMENTATION.md). Everything below in this section was run locally; older deployment statements later in this document are historical.
+
+| Verification actually run | Final result |
+| --- | --- |
+| `npm test` on Node 24.12.0 | 28 passed, 0 failed; includes real SQLite auth, ownership, pricing, concurrency, idempotency, immutable snapshots and rollback tests |
+| `npm run check:architecture` (also part of build) | 3 passed; expanded table ownership, public module imports, runtime separation and acyclic graph |
+| `npm run build` | Passed, 53 frontend modules |
+| `npm run db:migrate:local -- --persist-to .wrangler/implementation-test-final` | All 5 migrations applied to a fresh disposable local database; 0001 remains unchanged from the starting commit |
+| `npm run test:browser`, `BASE_URL=http://127.0.0.1:5173` | 9 groups passed, including catalog/search/saved/local-draft regression, actual account entry and landing consistency |
+| `node tests/phase1-browser.js`, same base | 8 groups passed; 320–1440px layouts, typography, Mongolian Cyrillic coverage, sample flags, unavailable data and footer navigation |
+| `node tests/navigation-browser.js`, same base | 360/390/768/1280/1440px keyboard/click/outside/route checks, plus real touch emulation and reduced-motion scroll behavior passed |
+| `node tests/auth-browser.js`, same base | Registration → session/reload → local email verification → login → persisted pending seller application → logout → email password reset → login passed against Worker/D1 |
+| `node tests/marketplace-browser.js`, same base and `D1_TEST_STATE=.wrangler/implementation-test-final` | 5 groups passed: approval/listings, checkout/private orders, seller fulfillment, concurrent allocation/retry/cancellation, admin moderation. New listing form, checkout and admin screens fit all five requested widths |
+| `node tests/d1-browser.js`, same base/state | 4 groups passed: public API, real DB-to-UI changes, failure/retry, empty-state recovery. Sample mutations restored |
+| `node tests/production.js`, `BASE_URL=http://127.0.0.1:8787` | All 6 built routes loaded with images decoded; **local Worker assets**, not production hosting |
+| `npm run deploy:check` | Build and `wrangler deploy --dry-run` passed. No remote migration or deployment. Worker bundle 62.10 KiB (17.36 KiB gzip) at that check |
+| Dependency audit after patched `ws` 8.23.0 override | 0 vulnerabilities reported; previous advisory affected local Wrangler/Miniflare tooling |
+| `git diff --check`; original migration/deployment config comparison | Passed; no changes to `migrations/0001_catalog.sql` or `wrangler.jsonc` |
+
+Browser runs used installed Microsoft Edge. Reports/screenshots are in ignored `test-results/report.json`, `phase1/`, `navigation/`, `auth/`, `marketplace/` and `d1/`. Desktop and mobile screenshots were opened and visually reviewed, including homepage/footer, seller onboarding, checkout and seller orders. The landing comparison uses current HTML with JS removed, so it proves dynamic consistency rather than independent design approval. Test selector ambiguities from reusing prior fixtures were fixed and the suite rerun on a fresh local database.
+
+No production database, sender inbox, hosted domain, real payment, courier, production CPU/concurrency budget or live deployment was tested. `tests/live-browser.js` was not run. All sample listings remain samples and cannot create real orders. Production email verification/reset remain unavailable until sender/secrets/origin are configured. There are no outstanding failures in the final local suites; production readiness is explicitly not claimed.
+
+## Historical verification — 18 November 2026
 
 Selected project: `D:\repos\malchin-website-source\malchin-figma-code`.
 
@@ -44,3 +128,65 @@ The code is organized into Catalog, Sellers, Saved and Orders modules. The brows
 - Remote deploy reports no pending migrations. Live D1 API/error/empty-state checks pass without mutating production data. All nine live browser groups pass over validated TLS 1.3; live typing-to-result sample: 2.9 ms (not field INP).
 
 Production Worker version: `2dc1a231-0250-4c85-b30c-116337775dba`. See [architecture](ARCHITECTURE.md) for module contracts and dependency rules.
+
+## Phase 1 — 3 December 2026 (local only)
+
+The custom Malchin JS framework, Web Components, module boundaries, Cloudflare Worker and D1 schema are preserved. No authentication, new migration, production mutation, deployment, commit or push was performed. Local testing applied the existing migration to a separate database under `.wrangler/phase1`.
+
+### UI and typography
+
+- Removed competing font declarations from the three active `preview*.css` files. Shared typography now uses tokenized families, sizes, weights and line heights in `src/typography.css`, including the Shadow DOM base contract.
+- The original 10px seller metadata, 12px step descriptions and 11px footer text were replaced with readable shared sizes. Body text is 16px, regular labels/actions at least 14px, and secondary metadata at least 13px at the default browser text size.
+- Browser platform-font inspection confirmed Georgia was falling back for Mongolian Ө/Ү. Times New Roman now covers all glyphs in the heading sample `Монгол Өө Үү Ёё`; Segoe UI covers the body sample. No external font request is added. See `TOKENS.md` for the responsible old selectors and declarations.
+- Homepage and Shadow DOM product titles now have identical family, size, weight and line height. Card pricing uses the same size/weight and tabular numerals.
+- Redesigned the footer with the header's brand mark, restrained cream/brown/red styling, grouped links, mobile columns, consistent spacing and an explicit local-draft notice.
+- Aligned page content widths, increased form readability, prevented step-arrow/text collisions, normalized navigation breakpoints and fixed header overflow with 200% root text sizing using container queries.
+- Reviewed generated desktop/mobile screenshots of the homepage, catalog, product details and seller form. Existing artwork was retained.
+
+### Business logic audit and fixes
+
+| Area | Finding and result |
+| --- | --- |
+| Filters | Invalid URL categories/locations/sorts could disagree with the visible controls; invalid maximum prices bypassed normal input constraints. Canonical URL state now uses the same constraints as the controls. Zero is a valid ceiling; fractional, negative, unsafe and nonnumeric amounts are rejected. |
+| Sorting/pricing | Integer MNT prices remain unmodified. Ascending/descending sort has an ID tie-breaker and does not mutate the catalog. Zero and maximum safe integer formatting are tested. No per-kilogram, whole/half, payment or delivery-fee calculation is invented. |
+| Homepage | Cards and actions were tied to seed IDs 1–4, excluding other products. Four slots now show current catalog rows, filter before slicing, and bind details/favorites to actual IDs. Loading/error/empty states hide sample slots and offer appropriate recovery. |
+| Saved items | Empty-filter reset navigated out of Saved; autocomplete included unsaved products; missing product IDs were invisible and could not be removed. Reset now stays in Saved, suggestions use saved products, and unavailable IDs have an explicit removal action. Existing ID-only persistence and keyed card behavior remain intact. |
+| Seller data | UI always labeled sellers/listings as samples, independently of database flags. The existing Sellers public read projection now supplies `sellerIsSample` to Catalog; labels distinguish product and seller flags without claiming verification or introducing private data. Private sellers/unpublished products remain excluded. |
+| Order drafts | Drafts whose products disappeared were silently skipped, leaving blank lists and no deletion control. They now remain visible as unavailable and can be deleted without inventing a price. Normal drafts still persist/reload/delete and retain pickup/delivery preferences. |
+| Demo boundaries | The footer, catalog/detail notices, order heading and three-step instructions explicitly describe local drafts. Order prices are described as current catalog amounts, not a confirmed order total. Seller registration remains a validation-only demo with no account creation or personal-data persistence. |
+
+### Checks performed
+
+- `npm test`: **18 passed**, including new query/price/sample-label regressions and the existing architecture, SQLite, visibility, state and framework tests.
+- `npm run build`: **passed**, including the three architecture checks; Vite built 45 modules.
+- `BASE_URL=http://127.0.0.1:5173 npm run test:browser`: **all 9 groups passed**, including rendering consistency, navigation, IME/search, sorting/filtering, saved items, drafts, registration, component behavior and 25 route/width combinations.
+- `BASE_URL=http://127.0.0.1:5173 node tests/phase1-browser.js`: **all 8 groups passed**. Covers the confirmed regressions, changed catalog IDs, independent sample flags, loading/error/empty states, footer links, menu behavior, Light/Shadow DOM typography, long Cyrillic content, large prices, 200% root text sizing, actual Windows font usage and 30 route/width combinations at 320/390/768/1024/1440px. No horizontal page overflow or visible text below 13px was detected at default sizing.
+- `BASE_URL=http://127.0.0.1:5173 D1_TEST_STATE=.wrangler/phase1 node tests/d1-browser.js`: **all 4 groups passed**. Temporary local price/seller edits reached the API, homepage and product details and were restored. Pagination, denied public writes, invalid inputs, outage/retry and empty-catalog behavior passed.
+- `BASE_URL=http://127.0.0.1:8787 node tests/production.js`: **all 6 built routes passed**, with visible images decoded and no failed responses/runtime errors. The first attempt encountered stale asset paths in the long-running Wrangler server after rebuilds (404s for newly hashed bundles). Restarting the local Worker against the completed `dist/` resolved the issue; no application workaround or deployment was needed.
+- Browser automation used headless Microsoft Edge on Windows. No browser runtime errors were reported in the passing interaction suites. Reports/screenshots are in ignored `test-results/`, with Phase 1 evidence in `test-results/phase1/`.
+- Wrangler initially attempted to write logs/registry outside the workspace. Local verification used workspace-local `WRANGLER_LOG_PATH` and `WRANGLER_REGISTRY_PATH` instead; no elevated access was needed.
+
+### Files changed
+
+Paths are relative to the application repository, except the parent instructions file.
+
+| Files | Purpose |
+| --- | --- |
+| `index.html`, `components.html` | Shared style loading, footer markup, sample labels and accurate prototype copy |
+| `preview.css`, `preview-homepage.css`, `preview-marketplace.css` | Remove conflicting typography/old footer rules while retaining homepage layout/artwork |
+| `src/typography.css`, `src/footer.css`, `src/pages.css` | Shared type contract, redesigned footer, route spacing and responsive fixes |
+| `src/tokens/primitives.css`, `src/tokens/brand.css`, `src/tokens/components.css` | Cyrillic-capable font stack, readable type scale, muted brand red and common card typography |
+| `src/components/shared.js`, `src/components/product-card.js` | Explicit Shadow DOM typography and truthful sample/seller labels |
+| `src/main.js` | Data-driven homepage slots and correct loading/filter/action behavior |
+| `src/modules/catalog/client/query.js`, `src/modules/catalog/client/pages.js` | Validated URL filtering/sorting, saved search/reset/unavailable handling and detail labels |
+| `src/modules/catalog/server/repository.js` | Expose seller sample flag through the existing public projection |
+| `src/modules/orders/client/page.js` | Visible/removable unavailable drafts and current-price disclaimer |
+| `src/shared/format.js`, `src/shared/ui/page.js` | Shared sample labels and prototype notice |
+| `tests/catalog-query.test.js`, `tests/phase1-browser.js`, `tests/d1.test.js`, `tests/d1-browser.js` | Regression coverage and isolated local D1 test-state selection |
+| `README.md`, `docs/TOKENS.md`, `docs/PAGES.md`, `docs/D1.md`, `docs/VERIFICATION.md`, `../AGENTS.md` | Update architecture/design facts, audit and verification records |
+
+### Remaining limitations
+
+The four seeded listings are still sample data; their prices, weights and seller claims are not validated real inventory. Orders and favorites remain local to the browser, and drafts do not reserve inventory or lock a price. Whole/half purchases, real order processing, delivery booking, payments and authentication are not implemented. No authentication work was started. Hero rotation and the delivery animation remain outside Phase 1.
+
+Catalog filtering still loads at most 2,000 rows for local search. Browser tests exercised Edge on Windows, not Safari/Firefox or physical mobile devices. The declared system-font fallbacks can vary on other operating systems. Production data, dashboard configuration and deployment behavior were not reverified. The visual comparison checks current static/dynamic rendering consistency, not an independent design-approval baseline.
