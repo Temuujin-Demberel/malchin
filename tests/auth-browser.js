@@ -7,9 +7,10 @@ fs.mkdirSync('test-results/auth',{recursive:true});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const email=`browser-${crypto.randomUUID()}@example.mn`,password='Local integration password!';
- await page.goto(base+'/#/account',{waitUntil:'networkidle'});await page.getByRole('button',{name:'Шинээр бүртгүүлэх',exact:true}).click();
- for(const [key,value] of Object.entries({name:'Өлзийбаяр',email,password}))await page.locator(`[name=${key}]`).fill(value);
- await page.getByRole('button',{name:'Бүртгүүлэх',exact:true}).click();await page.getByText('Имэйл баталгаажаагүй',{exact:true}).waitFor();
+ await page.goto(base+'/#/account',{waitUntil:'networkidle'});await page.getByRole('button',{name:'Бүртгэл үүсгэх',exact:true}).click();
+ await page.getByRole('button',{name:/Малчин \(Борлуулагч\)/}).click();
+ for(const [key,value] of Object.entries({name:'Өлзийбаяр',email,password,passwordConfirmation:password}))await page.locator(`[name=${key}]`).fill(value);
+ await page.getByRole('button',{name:'Бүртгэл үүсгэх',exact:true}).click();await page.getByText('Имэйл баталгаажаагүй',{exact:true}).waitFor();
  const cookie=(await page.context().cookies()).find(c=>c.name==='malchin_local');assert.ok(cookie.httpOnly);assert.equal(cookie.sameSite,'Lax');
  await page.reload({waitUntil:'networkidle'});await page.getByText(email,{exact:true}).waitFor();
  const delivery=page.waitForResponse(r=>r.url().endsWith('/api/auth/send-verification'));
@@ -25,7 +26,14 @@ try{
  await page.goto(base+'/#/account');await page.getByRole('button',{name:'Гарах',exact:true}).click();await page.locator('input[name=email]').waitFor();
  assert.equal((await page.request.get(base+'/api/seller-applications/me')).status(),401);
  await page.getByRole('button',{name:'Нууц үг мартсан',exact:true}).click();await page.locator('[name=email]').fill(email);await page.getByRole('button',{name:'Сэргээх холбоос авах',exact:true}).click();
- await page.getByRole('link',{name:'Туршилтын холбоос нээх'}).click();await page.locator('[name=password]').fill('Updated local password!');await page.getByRole('button',{name:'Баталгаажуулах',exact:true}).click();
+ await page.getByRole('link',{name:'Туршилтын холбоос нээх'}).click();await page.locator('[name=password]').fill('Updated local password!');await page.locator('[name=passwordConfirmation]').fill('Updated local password!');await page.getByRole('button',{name:'Баталгаажуулах',exact:true}).click();
  await page.locator('[name=email]').fill(email);await page.locator('[name=password]').fill('Updated local password!');await page.getByRole('button',{name:'Нэвтрэх',exact:true}).click();await page.getByText('Имэйл баталгаажсан',{exact:true}).waitFor();
- assert.deepEqual(errors,[]);console.log('PASS real Worker/browser registration, cookie, persistence, verification, login, pending onboarding and logout');
+ await page.getByRole('button',{name:'Гарах',exact:true}).click();await page.locator('[name=email]').waitFor();
+ await page.locator('.auth-switch button').click();await page.getByRole('button',{name:/Хэрэглэгч \(Худалдан авагч\)/}).click();
+ const customerEmail=`customer-${crypto.randomUUID()}@example.mn`;
+ for(const [key,value] of Object.entries({name:'Хэрэглэгч',email:customerEmail,password,passwordConfirmation:password}))await page.locator(`[name=${key}]`).fill(value);
+ await page.getByRole('button',{name:'Бүртгэл үүсгэх',exact:true}).click();await page.getByText('Имэйл баталгаажаагүй',{exact:true}).waitFor();
+ const customer=(await (await page.request.get(base+'/api/auth/me')).json()).user;assert.equal(customer.email,customerEmail);assert.equal(customer.role,'customer');
+ await page.reload({waitUntil:'networkidle'});await page.getByText(customerEmail,{exact:true}).waitFor();
+ assert.deepEqual(errors,[]);console.log('PASS real Worker/browser seller and customer registration, cookie, persistence, verification, login, reset, pending onboarding and logout');
 }finally{await browser.close()}
