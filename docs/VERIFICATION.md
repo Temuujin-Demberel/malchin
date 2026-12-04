@@ -1,5 +1,25 @@
 # Verification
 
+## Account design — 4 December 2026
+
+Local branch: `codex/account-design`, based on clean `main` at `4ce00e5`. Node 24.12.0; installed Microsoft Edge through Playwright. Worker at `127.0.0.1:8787`, Vite at `127.0.0.1:5173`, with `BASE_URL` explicitly set. Migrations 0001–0007 were applied only to disposable `.wrangler/implementation-test-design`; no migration source was changed.
+
+| Check actually run | Result |
+| --- | --- |
+| `npm test` | **40/40 passed** (unit/integration, including authentication, authorization, migrations, orders, inventory and architecture). |
+| `npm run build` | **Passed**, 54 modules; all 3 architecture checks passed. |
+| `npm run test:browser` | **9/9 groups passed**, including unchanged landing comparison, catalog, saved items, drafts, seller entry and responsive routes. |
+| `node tests/phase1-browser.js` | **8/8 groups passed**, including footer, responsive typography, loading/error/empty states and Cyrillic coverage. |
+| `node tests/account-design-browser.js` | **6/6 groups passed**: five guest views at 320/390/768/1024/1440px; Back/history; password visibility and confirmation; simulated failed/pending requests and duplicate-submit prevention; 200% login text/reduced motion/mobile menu; style cleanup when leaving the account route. |
+| `node tests/auth-browser.js` | **Passed against the real local Worker/D1**: seller and customer registration, customer role, session cookie, reload persistence, email verification, login, password reset, persisted pending seller application and logout. |
+| `git diff --check` | **Passed**. |
+
+Visual screenshots were generated under ignored `test-results/account-design/` for welcome, login, account choice and both registration forms at 390px and 1440px, plus the login at 200% text size. Desktop/mobile login, mobile account selection and desktop seller registration were inspected visually. Browser assertions confirm one page heading, accessible field labels, 44px-or-larger controls and no horizontal overflow on the tested guest layouts. The new account report is `test-results/account-design/report.json`.
+
+The sandbox initially blocked Wrangler networking/loopback and Edge startup; the approved local-only retries outside the sandbox succeeded. All browser tests used the isolated local D1 and explicit `LOCAL_AUTH=1`, `LOCAL_EMAIL_TEST=1`, `AUTH_ORIGIN=http://127.0.0.1:5173`. Mail was captured through the local test transport, **not sent to real inboxes**. Failure/pending-request UX in the design suite uses an intercepted 503 response; the separate auth suite exercises real successful API persistence.
+
+Limits: Edge on Windows only, not physical devices or Safari/Firefox. Phone-number authentication, variable-duration remember-me sessions and real inbox delivery are not introduced by this UI change. Seller selection still requires the existing verified-email onboarding and administrator approval. No production service was modified or retested; earlier launch blockers remain applicable.
+
 ## Existing-deployment pre-launch inspection — 3 December 2026
 
 Current direction and full evidence: [PRELAUNCH.md](PRELAUNCH.md). Separate staging is deferred by the owner. This section supersedes earlier statements that production had not been inspected and the earlier unresolved dependency-audit result.

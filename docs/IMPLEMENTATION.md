@@ -1,5 +1,17 @@
 # Marketplace implementation — 2026-12-03
 
+## Account design — 4 December 2026
+
+Implemented the supplied countryside account-screen reference locally on `codex/account-design`, branched from the clean `main` checkout at `4ce00e5`. This is a UI change using Malchin JS; it does not alter the Worker, authentication contracts, migrations, deployment configuration or the homepage artwork.
+
+- `#/account` now presents a welcome screen with login and create-account actions. `?view=login`, `?view=choose`, and `?view=register&type=seller|customer` support direct links and browser history. Authenticated users retain their account dashboard.
+- `src/account.css` owns the account-only countryside scene, dark transparent header, cream form cards, red actions, line icons and responsive layouts. The existing approved artwork is mirrored through CSS. Shared navigation and footer remain available; leaving the route removes its shell styling.
+- Registration offers seller/customer paths, password visibility and matching password confirmation. Both paths persist accounts through the existing API. Selecting seller does **not** grant a seller role: the interface explains email verification, followed by the existing phone/location application and administrator approval.
+- The reference's phone login and remember-me checkbox are intentionally not simulated: the existing email/password login and session policy remain authoritative. No unpersisted phone/location fields were added to account creation.
+- Verification, password recovery/reset, logout, local mail-test links, recoverable errors and pending-submit protection remain functional. Password confirmation is validated locally and excluded from API payloads.
+
+Fresh tests and visual evidence are recorded in [VERIFICATION.md](VERIFICATION.md#account-design--4-december-2026). No push, merge, remote migration, DNS change or deployment was performed.
+
 **Current release direction:** controlled invited testing on the already deployed `malchin.store` Worker and its existing D1. Separate staging is deferred. [PRELAUNCH.md](PRELAUNCH.md) records the live catalog-only version, missing marketplace migrations/mail configuration, real database backup, local upgrade rehearsal and approval-gated online test procedure. The implementation history below describes local work, not what is currently online.
 
 Branch: `codex/marketplace-implementation`. All work and migrations were local. No push, merge, remote migration, Cloudflare setting change or deployment was performed. The pre-existing untracked `MALCHIN_CODEX_IMPLEMENTATION_BRIEF.md` was preserved.
