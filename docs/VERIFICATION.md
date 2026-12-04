@@ -1,5 +1,15 @@
 # Verification
 
+## Seller registration entry follow-up — 4 December 2026
+
+The user opened `#/sell` through the existing homepage CTA; that route had not received the account design. It now shares the scene and card styles through the composition root, with Sellers retaining ownership of its onboarding form and API calls. Guest signup/login links, unverified-account guidance, actual phone/location entry, persisted pending status and API errors are all inside the redesigned scene.
+
+Fresh verification: **40/40** `npm test`; build and **3/3** architecture checks; **9/9** main browser groups; **7/7** account-design browser groups (including homepage CTA → `#/sell`, seller/customer links, 320–1440px layouts, simulated non-JSON API failure and successful retry); real local Worker/browser authentication and seller onboarding flow including reload persistence. The previous Phase 1 run remains historical and was not repeated for this follow-up. The first new CTA test waited for a desktop-only button while still in the mobile viewport; correcting the test viewport ordering made it pass.
+
+Desktop/mobile seller form screenshots were visually inspected under `test-results/auth/seller-form-{390,1440}.png`; seller welcome captures are in `test-results/account-design/sell-welcome-{390,1440}.png`. These are ignored local artifacts. The category select retains its dropdown indicator.
+
+Local diagnosis found Vite listening on 5173 and no Worker listener on 8787. Restarted only the Worker with `.wrangler/implementation-test-design`, `AUTH_ORIGIN=http://127.0.0.1:5173`, `LOCAL_AUTH=1`, `LOCAL_EMAIL_TEST=1`. The user's Vite process was preserved. Local mail is captured, not delivered to real inboxes. No production changes, push or deployment.
+
 ## Account design — 4 December 2026
 
 Local branch: `codex/account-design`, based on clean `main` at `4ce00e5`. Node 24.12.0; installed Microsoft Edge through Playwright. Worker at `127.0.0.1:8787`, Vite at `127.0.0.1:5173`, with `BASE_URL` explicitly set. Migrations 0001–0007 were applied only to disposable `.wrangler/implementation-test-design`; no migration source was changed.

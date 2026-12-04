@@ -25,7 +25,7 @@ disposers.push(saved.dispose,orders.dispose,catalog.dispose);
 $('.category-card').each((button,index)=>on(button,'click',()=>router.navigate('/products?category='+categories[index+1].id)));
 $('.view-all,.promo-meat .btn').on('click',()=>router.navigate('/products'),{signal:controller.signal});
 $('.promo-dairy .btn').on('click',()=>router.navigate('/products?category=dairy'),{signal:controller.signal});
-$('.seller-header-button,.hero-cta button').on('click',()=>router.navigate(router.route().name==='account'?'/account?view=login':'/sell'),{signal:controller.signal});
+$('.seller-header-button,.hero-cta button').on('click',()=>router.navigate(['account','seller'].includes(router.route().name)?'/account?view=login':'/sell'),{signal:controller.signal});
 let focusSearch=false;
 $('.header-search').on('click',()=>{focusSearch=true;router.navigate('/products')},{signal:controller.signal});
 const homeCards=[...landing.querySelectorAll('.product-card')];
@@ -79,8 +79,9 @@ disposers.push(createEffect(()=>{
  const home=['home','instructions'].includes(route.name),needsCatalog=['catalog','saved','product'].includes(route.name);
  const viewKey=route.path+':'+(needsCatalog?status:'static')+(route.name==='account'?route.query.toString():''),changed=previousViewKey!==viewKey;
  landing.hidden=!home;shell.hidden=home;
- shell.classList.toggle('account-shell',route.name==='account');
- header.querySelector('.seller-header-button span').textContent=route.name==='account'?'Нэвтрэх / Бүртгүүлэх':'Малчнаар бүртгүүлэх';
+ const accountScene=['account','seller'].includes(route.name);
+ shell.classList.toggle('account-shell',accountScene);
+ header.querySelector('.seller-header-button span').textContent=accountScene?'Нэвтрэх / Бүртгүүлэх':'Малчнаар бүртгүүлэх';
  if(changed){
   view.dispose?.();target.replaceChildren();view={};closeMenus();
   if(needsCatalog&&status!=='ready'){

@@ -61,6 +61,21 @@ try{
   assert.equal(await page.locator('#page-header .nav-options').isVisible(),true);await page.keyboard.press('Escape');assert.equal(await page.locator('#page-header .nav-options').isVisible(),false);
   await page.keyboard.press('Escape');assert.equal(await page.locator('#page-header .main-nav').isVisible(),false);
  });
+ await check('Homepage seller CTA opens the scene; seller/customer signup links and API retry work',async()=>{
+  await page.setViewportSize({width:1440,height:900});await page.goto(base+'/');await page.locator('#top .seller-header-button').waitFor();
+  await page.locator('#top .seller-header-button').click();await page.locator('.auth-welcome-actions').waitFor();
+  assert.ok(page.url().endsWith('#/sell'));assert.equal(await page.locator('.account-shell').count(),1);
+  for(const width of [320,390,768,1024,1440]){
+   await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   if([390,1440].includes(width))await page.screenshot({path:`${output}/sell-welcome-${width}.png`,fullPage:true});
+  }
+  await page.locator('a[href="#/account?view=register&type=seller"]').click();await page.locator('[name=passwordConfirmation]').waitFor();assert.match(await page.locator('#page-content h1').textContent(),/Малчны/);
+  await page.goBack();await page.locator('.auth-welcome-actions').waitFor();await page.locator('a[href="#/account?view=register&type=customer"]').click();await page.locator('[name=passwordConfirmation]').waitFor();assert.match(await page.locator('#page-content h1').textContent(),/Хэрэглэгчийн/);
+  await page.route('**/api/auth/me',route=>route.fulfill({status:502,contentType:'text/html',body:'API unavailable'}));
+  await page.goto(base+'/#/sell');await page.locator('.auth-card [role=alert]').waitFor();assert.equal(await page.locator('.account-shell').count(),1);
+  await page.unroute('**/api/auth/me');await page.getByRole('button',{name:'Дахин ачаалах',exact:true}).click();await page.locator('.auth-welcome-actions').waitFor();
+  await page.locator('a[href="#/account?view=login"]').click();await page.locator('[name=email]').waitFor();
+ });
  await check('Account styling is removed when returning to the marketplace',async()=>{
   await page.goto(base+'/#/products');await page.locator('mc-product-list').waitFor();assert.equal(await page.locator('.account-shell').count(),0);
   assert.equal(await page.locator('#page-header .seller-header-button span').textContent(),'Малчнаар бүртгүүлэх');assert.deepEqual(errors,[]);

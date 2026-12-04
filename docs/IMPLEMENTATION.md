@@ -2,6 +2,8 @@
 
 ## Account design — 4 December 2026
 
+**Seller-entry follow-up:** the first version styled `#/account` but left the homepage's seller-registration button leading to the older `#/sell` layout. The same scene now wraps `#/sell`, including guest signup/login choices, unverified-account guidance, the persisted phone/location application, application status and recoverable errors. The guest links open the appropriate seller/customer account form directly. Both routes retain the same authentication and approval requirements. The screenshot's local API error was traced to Vite running without the Worker on port 8787; the isolated local Worker was restarted.
+
 Implemented the supplied countryside account-screen reference locally on `codex/account-design`, branched from the clean `main` checkout at `4ce00e5`. This is a UI change using Malchin JS; it does not alter the Worker, authentication contracts, migrations, deployment configuration or the homepage artwork.
 
 - `#/account` now presents a welcome screen with login and create-account actions. `?view=login`, `?view=choose`, and `?view=register&type=seller|customer` support direct links and browser history. Authenticated users retain their account dashboard.

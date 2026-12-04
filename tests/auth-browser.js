@@ -13,11 +13,16 @@ try{
  await page.getByRole('button',{name:'Бүртгэл үүсгэх',exact:true}).click();await page.getByText('Имэйл баталгаажаагүй',{exact:true}).waitFor();
  const cookie=(await page.context().cookies()).find(c=>c.name==='malchin_local');assert.ok(cookie.httpOnly);assert.equal(cookie.sameSite,'Lax');
  await page.reload({waitUntil:'networkidle'});await page.getByText(email,{exact:true}).waitFor();
+ await page.goto(base+'/#/sell');await page.getByRole('heading',{name:'Имэйлээ баталгаажуулна уу'}).waitFor();assert.equal(await page.locator('.account-shell').count(),1);
+ await page.locator('#page-content a[href="#/account"]').filter({hasText:'Миний бүртгэл'}).click();await page.getByText(email,{exact:true}).waitFor();
  const delivery=page.waitForResponse(r=>r.url().endsWith('/api/auth/send-verification'));
  await page.getByRole('button',{name:'Баталгаажуулах имэйл авах'}).click();const mail=(await (await delivery).json()).testDelivery;assert.ok(mail,'Run the Worker with explicit local email test transport');
  await page.goto(mail.text.split('\n')[0]);await page.getByRole('button',{name:'Баталгаажуулах',exact:true}).click();await page.locator('input[name=email]').waitFor();
  await page.locator('[name=email]').fill(email);await page.locator('[name=password]').fill(password);await page.getByRole('button',{name:'Нэвтрэх',exact:true}).click();await page.getByText('Имэйл баталгаажсан',{exact:true}).waitFor();
  await page.locator('#page-content a[href="#/sell"]').click();await page.locator('.registration-form').waitFor();
+ assert.equal(await page.locator('.account-shell').count(),1);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.screenshot({path:'test-results/auth/seller-form-390.png',fullPage:true});
+ await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'test-results/auth/seller-form-1440.png',fullPage:true});await page.setViewportSize({width:390,height:844});
  for(const [key,value] of Object.entries({phone:'99112233',province:'Архангай',district:'Цэнхэр'}))await page.locator(`[name=${key}]`).fill(value);
  await page.getByRole('button',{name:'Хүсэлт илгээх'}).click();await page.getByText('Хүсэлт хүлээн авлаа',{exact:true}).waitFor();
  await page.reload({waitUntil:'networkidle'});await page.getByText('Хүсэлт хүлээн авлаа',{exact:true}).waitFor();

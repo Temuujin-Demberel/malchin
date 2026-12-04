@@ -40,6 +40,7 @@
 .auth-card .auth-title { font-size:clamp(1.75rem,2.6vw,2.25rem);margin-bottom:16px; }
 .auth-experience .auth-description { margin:0 0 22px;font-size:var(--size-txt-1);line-height:1.5; }
 .auth-form { display:grid;gap:16px; }
+.auth-form label :is(input,select) { min-height:52px;border-radius:12px;background-color:var(--color-bg-light);border-color:var(--color-border-hover); }
 .auth-form > .auth-button span { flex:1;text-align:center; }
 .auth-experience .auth-field { display:grid;gap:6px; }
 .auth-experience .auth-field label { font-size:var(--size-txt-sm); }
