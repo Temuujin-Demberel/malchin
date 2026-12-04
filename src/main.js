@@ -25,7 +25,6 @@ disposers.push(saved.dispose,orders.dispose,catalog.dispose);
 $('.category-card').each((button,index)=>on(button,'click',()=>router.navigate('/products?category='+categories[index+1].id)));
 $('.view-all,.promo-meat .btn').on('click',()=>router.navigate('/products'),{signal:controller.signal});
 $('.promo-dairy .btn').on('click',()=>router.navigate('/products?category=dairy'),{signal:controller.signal});
-$('.seller-header-button,.hero-cta button').on('click',()=>router.navigate(['account','seller'].includes(router.route().name)?'/account?view=login':'/sell'),{signal:controller.signal});
 let focusSearch=false;
 $('.header-search').on('click',()=>{focusSearch=true;router.navigate('/products')},{signal:controller.signal});
 const homeCards=[...landing.querySelectorAll('.product-card')];
@@ -81,7 +80,6 @@ disposers.push(createEffect(()=>{
  landing.hidden=!home;shell.hidden=home;
  const accountScene=['account','seller'].includes(route.name);
  shell.classList.toggle('account-shell',accountScene);
- header.querySelector('.seller-header-button span').textContent=accountScene?'Нэвтрэх / Бүртгүүлэх':'Малчнаар бүртгүүлэх';
  if(changed){
   view.dispose?.();target.replaceChildren();view={};closeMenus();
   if(needsCatalog&&status!=='ready'){

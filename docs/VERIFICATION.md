@@ -1,5 +1,11 @@
 # Verification
 
+## Account navigation correction — 4 December 2026
+
+The header login/register action is now a native `href="#/account"` link with a consistent label on all routes. Removed the shared, route-dependent header/seller click handler and label mutation. The separate homepage seller-registration action is a native `href="#/sell"` link. No authentication, database or deployment behavior changed.
+
+Fresh results: **40/40** unit/integration tests; production build and **3/3** architecture checks; **9/9** main browser groups; **8/8** account-design groups; navigation checks at five widths plus touch and reduced motion. The new regression explicitly clicks the header account link from home, catalog, seller onboarding, login and customer signup, asserting the `#/account` destination and welcome heading. It checks mobile account navigation from home/catalog/seller pages and separately confirms that the explicit seller CTA still opens `#/sell`. `git diff --check` passed. The landing comparison uses the updated static HTML as its reference; the header label change is intentional. No push or deployment.
+
 ## Seller registration entry follow-up — 4 December 2026
 
 The user opened `#/sell` through the existing homepage CTA; that route had not received the account design. It now shares the scene and card styles through the composition root, with Sellers retaining ownership of its onboarding form and API calls. Guest signup/login links, unverified-account guidance, actual phone/location entry, persisted pending status and API errors are all inside the redesigned scene.

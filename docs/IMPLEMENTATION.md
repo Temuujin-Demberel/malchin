@@ -2,6 +2,8 @@
 
 ## Account design — 4 December 2026
 
+**Navigation correction:** the header now consistently reads “Нэвтрэх / Бүртгүүлэх” and links directly to `#/account` on every page. It no longer shares a click handler with seller onboarding or changes its destination/label based on the current route. The separate homepage “Малчнаар бүртгүүлэх” action explicitly links to `#/sell`. Both are native links, and the mobile account menu also opens `#/account`.
+
 **Seller-entry follow-up:** the first version styled `#/account` but left the homepage's seller-registration button leading to the older `#/sell` layout. The same scene now wraps `#/sell`, including guest signup/login choices, unverified-account guidance, the persisted phone/location application, application status and recoverable errors. The guest links open the appropriate seller/customer account form directly. Both routes retain the same authentication and approval requirements. The screenshot's local API error was traced to Vite running without the Worker on port 8787; the isolated local Worker was restarted.
 
 Implemented the supplied countryside account-screen reference locally on `codex/account-design`, branched from the clean `main` checkout at `4ce00e5`. This is a UI change using Malchin JS; it does not alter the Worker, authentication contracts, migrations, deployment configuration or the homepage artwork.

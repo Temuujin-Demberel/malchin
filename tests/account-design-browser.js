@@ -61,9 +61,24 @@ try{
   assert.equal(await page.locator('#page-header .nav-options').isVisible(),true);await page.keyboard.press('Escape');assert.equal(await page.locator('#page-header .nav-options').isVisible(),false);
   await page.keyboard.press('Escape');assert.equal(await page.locator('#page-header .main-nav').isVisible(),false);
  });
- await check('Homepage seller CTA opens the scene; seller/customer signup links and API retry work',async()=>{
-  await page.setViewportSize({width:1440,height:900});await page.goto(base+'/');await page.locator('#top .seller-header-button').waitFor();
-  await page.locator('#top .seller-header-button').click();await page.locator('.auth-welcome-actions').waitFor();
+ await check('Login/register always opens account; desktop and mobile navigation agree',async()=>{
+  await page.setViewportSize({width:1440,height:900});
+  for(const route of ['/','/products','/sell','/account?view=login','/account?view=register&type=customer']){
+   await page.goto(base+'/#'+route);const head=page.locator(route==='/'?'#top':'#page-header');
+   const account=head.getByRole('link',{name:'Нэвтрэх / Бүртгүүлэх',exact:true});
+   assert.equal(await account.getAttribute('href'),'#/account');await account.click();await page.locator('.auth-welcome-actions').waitFor();
+   assert.equal(new URL(page.url()).hash,'#/account');assert.equal(await page.locator('#page-content h1').textContent(),'МАЛЧИН ЗАХ ЗЭЭЛД ТАВТАЙ МОРИЛ');
+  }
+  await page.setViewportSize({width:390,height:844});
+  for(const route of ['/','/products','/sell']){
+   await page.goto(base+'/#'+route);const head=page.locator(route==='/'?'#top':'#page-header');
+   await head.locator('.mobile-menu').click();await head.locator('nav a[href="#/account"]').click();await page.locator('.auth-welcome-actions').waitFor();
+   assert.equal(new URL(page.url()).hash,'#/account');
+  }
+ });
+ await check('Explicit seller CTA opens onboarding; seller/customer signup links and API retry work',async()=>{
+  await page.setViewportSize({width:1440,height:900});await page.goto(base+'/');
+  await page.locator('.hero-cta a[href="#/sell"]').click();await page.locator('.auth-welcome-actions').waitFor();
   assert.ok(page.url().endsWith('#/sell'));assert.equal(await page.locator('.account-shell').count(),1);
   for(const width of [320,390,768,1024,1440]){
    await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -78,7 +93,7 @@ try{
  });
  await check('Account styling is removed when returning to the marketplace',async()=>{
   await page.goto(base+'/#/products');await page.locator('mc-product-list').waitFor();assert.equal(await page.locator('.account-shell').count(),0);
-  assert.equal(await page.locator('#page-header .seller-header-button span').textContent(),'Малчнаар бүртгүүлэх');assert.deepEqual(errors,[]);
+  assert.equal(await page.locator('#page-header .account-header-link').getAttribute('href'),'#/account');assert.deepEqual(errors,[]);
  });
  fs.writeFileSync(`${output}/report.json`,JSON.stringify({passed:results},null,2));
 }finally{await browser.close()}
