@@ -2,7 +2,7 @@ import {$,el,createEffect,createSignal,createRouter} from './framework/index.js'
 import {getProducts,findProduct,categories,catalogPage,detailPage,createCatalogResource,listingsPage} from './modules/catalog/client/index.js';
 import {createSavedStore,savedPage} from './modules/saved/client/index.js';
 import {createOrdersStore,ordersPage,checkoutPanel,remoteOrdersPage} from './modules/orders/client/index.js';
-import {registrationPage} from './modules/sellers/client/index.js';
+import {onboardingPanel} from './modules/sellers/client/index.js';
 import {accountPage} from './modules/auth/client/index.js';
 import {adminPage} from './app/admin-page.js';
 import {catalogPrice,listingLabel,sellerLabel} from './shared/format.js';
@@ -13,7 +13,7 @@ import './components/product-list.js';
 // Composition root: modules own business state; the shell owns navigation and layout.
 const saved=createSavedStore(),orders=createOrdersStore(),catalog=createCatalogResource();
 const {favorites}=saved,{drafts}=orders,{status:catalogStatus,refresh:refreshCatalog}=catalog;
-const router=createRouter({'/':'home','/products':'catalog','/products/:id':'product','/saved':'saved','/orders':'orders','/sell':'seller','/account':'account','/seller/listings':'listings','/seller/orders':'seller-orders','/admin':'admin','/admin/orders':'admin-orders','/how-it-works':'instructions'});
+const router=createRouter({'/':'home','/products':'catalog','/products/:id':'product','/saved':'saved','/orders':'orders','/sell':'seller-redirect','/account':'account','/seller/listings':'listings','/seller/orders':'seller-orders','/admin':'admin','/admin/orders':'admin-orders','/how-it-works':'instructions'});
 const landing=document.querySelector('#landing-page'),shell=document.querySelector('#page-shell'),target=document.querySelector('#page-content'),footer=document.querySelector('.footer');
 const header=landing.querySelector('header').cloneNode(true);header.id='page-header';shell.prepend(header);footer.before(shell);
 const controller=new AbortController(),disposers=[];
@@ -75,11 +75,12 @@ disposers.push(createEffect(()=>{
 let previousPath,previousViewKey,view={};
 disposers.push(createEffect(()=>{
  const route=router.route(),ids=favorites(),status=catalogStatus();drafts();if(!route)return;
+ // Old bookmarks enter the same account flow; there is no standalone seller signup page.
+ if(route.name==='seller-redirect'){router.navigate('/account?view=choose',{replace:true});return}
  const home=['home','instructions'].includes(route.name),needsCatalog=['catalog','saved','product'].includes(route.name);
  const viewKey=route.path+':'+(needsCatalog?status:'static')+(route.name==='account'?route.query.toString():''),changed=previousViewKey!==viewKey;
  landing.hidden=!home;shell.hidden=home;
- const accountScene=['account','seller'].includes(route.name);
- shell.classList.toggle('account-shell',accountScene);
+ shell.classList.toggle('account-shell',route.name==='account');
  if(changed){
   view.dispose?.();target.replaceChildren();view={};closeMenus();
   if(needsCatalog&&status!=='ready'){
@@ -90,8 +91,7 @@ disposers.push(createEffect(()=>{
   else if(route.name==='saved')view=savedPage(target,api);
   else if(route.name==='product')view=detailPage(target,api,route.params.id);
   else if(route.name==='orders'){const remote=remoteOrdersPage(target,'customer',{embedded:true});view={...ordersPage(target,api),dispose:remote.dispose}}
-  else if(route.name==='seller')view=registrationPage(target,{categories});
-  else if(route.name==='account')view=accountPage(target,api,route);
+  else if(route.name==='account')view=accountPage(target,{...api,mountSeller:(host,options)=>onboardingPanel(host,{categories,...options})},route);
   else if(route.name==='listings')view=listingsPage(target,{refreshCatalog});
   else if(route.name==='seller-orders')view=remoteOrdersPage(target,'seller');
   else if(route.name==='admin-orders')view=remoteOrdersPage(target,'admin');
