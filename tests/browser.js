@@ -90,9 +90,9 @@ try{
   await page.locator('.order-row button').click();await page.locator('.empty-state').waitFor();
  });
  await check('Seller onboarding requires a real account',async()=>{
-  await go('/sell');await page.locator('#page-content a[href="#/account?view=login"]').waitFor();
+  await go('/sell');await page.locator('.auth-choices').waitFor();assert.ok(page.url().endsWith('#/account?view=choose'));
   assert.equal(await page.locator('.registration-form').count(),0);
-  await page.locator('#page-content a[href="#/account?view=login"]').click();await page.locator('input[name=email]').waitFor();
+  await page.locator('#page-header .account-header-link').click();await page.getByRole('button',{name:'Нэвтрэх',exact:true}).click();await page.locator('input[name=phone]').waitFor();
   assert.equal(await page.locator('input[name=password]').getAttribute('type'),'password');
  });
  await check('Deep links, missing product and unknown route recovery',async()=>{

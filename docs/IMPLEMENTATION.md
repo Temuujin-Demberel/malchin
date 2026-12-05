@@ -1,5 +1,13 @@
 # Marketplace implementation — 2026-12-03
 
+## Unified phone signup — 5 December 2026
+
+This supersedes the December 4 account-route and email-signup descriptions below. Customer/seller choice, phone/password registration, SMS verification, recovery and embedded seller location onboarding are all under `#/account`. Legacy `#/sell` redirects to the unified choice. Header, homepage and footer links enter that flow. New signup accepts no email; existing email accounts are preserved for compatibility.
+
+Migration 0008 adds phone authentication without rewriting 0001–0007 or rebuilding the users table. Verification, reset, throttling, role revocation and seller phone ownership are enforced by the Worker. The composition root injects Sellers' public `onboardingPanel` into Auth, preserving module boundaries and Malchin JS.
+
+See [PHONE_AUTH.md](PHONE_AUTH.md) for compatibility, SMS configuration, local commands, administrator bootstrap and online acceptance. Real SMS delivery requires provider configuration and remains unverified. Fresh local test evidence is at the top of [VERIFICATION.md](VERIFICATION.md). No push, remote migration or deployment was performed. The sections below describe earlier implementations.
+
 ## Account design — 4 December 2026
 
 **Navigation correction:** the header now consistently reads “Нэвтрэх / Бүртгүүлэх” and links directly to `#/account` on every page. It no longer shares a click handler with seller onboarding or changes its destination/label based on the current route. The separate homepage “Малчнаар бүртгүүлэх” action explicitly links to `#/sell`. Both are native links, and the mobile account menu also opens `#/account`.

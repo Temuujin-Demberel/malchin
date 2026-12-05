@@ -1,5 +1,29 @@
 # Verification
 
+## Unified phone authentication — 5 December 2026
+
+Local work in `D:/repos/malchin-website-source/malchin-figma-code`, branch `codex/account-design`, Node 24.12.0, Microsoft Edge through Playwright. Tests used Vite `http://127.0.0.1:5173` and the real local Worker on 8787 with isolated D1 `.wrangler/implementation-test-design`. Migration 0008 was applied only to that local database; original migrations 0001–0007 are unchanged.
+
+| Check actually run | Result |
+| --- | --- |
+| `npm test` | **49/49 passed**, including nine phone/SMS cases covering persisted signup, verification permissions, challenge ownership/expiry/attempt limits/cooldown, atomic concurrency, rollback, reset/login races, provider failures, test isolation, legacy migration and administrator revocation. |
+| `npm run build` | **Passed**, 54 modules; architecture checks included. |
+| `npm run deploy:check` | **Passed**, build and Wrangler dry run; no remote migration/deployment. |
+| `npm run test:browser` | **9/9 groups passed**, including catalog/saved/drafts, responsive layouts and landing comparison. |
+| `node tests/phase1-browser.js` | **8/8 groups passed**, including footer, loading/errors, typography and Cyrillic coverage. |
+| `node tests/account-design-browser.js` | **8/8 groups passed**: five account views at 320–1440px, history, validation/visibility, failed/pending login, 200% text/mobile menu, unified navigation, legacy seller redirect/API retry and style cleanup. |
+| `node tests/auth-browser.js` | **Passed** real local phone-only customer/seller signup, wrong/right SMS codes, resend cooldown and pending-button recovery, persistence, embedded onboarding/back navigation, logout/login, SMS reset and customer orders. |
+| `node tests/marketplace-browser.js` | **6/6 groups passed** with phone accounts, verified operator bootstrap, seller approval/listings, orders/inventory and responsive dashboards. |
+| Backup migration rehearsal | December 3 export replayed in memory through **0002–0008**: four products/four sellers preserved, integrity ok, zero foreign-key violations. |
+
+Rehearsed backup: `.wrangler/prelaunch/malchin-catalog-20261203-145100.sql`, 4,585 bytes, SHA256 `3faf8ebfd0c0db1647bdfbb35222e72c5e268f2a90fbbe6d8affb604ea4ef74c`. This is a historical export rehearsal, not a new production inspection. A populated legacy-account fixture also verifies dependent records survive 0008.
+
+Fresh desktop login and mobile seller onboarding screenshots were inspected. Browser evidence is under ignored `test-results/account-design/`, `test-results/auth/` and `test-results/marketplace/`. The landing comparison uses current static HTML as its reference; it does not independently certify a design match. No physical device, Safari or Firefox testing was performed.
+
+SMS tests use `LOCAL_AUTH=1`, `LOCAL_SMS_TEST=1` and a loopback HTTP origin; legacy email regressions use `LOCAL_EMAIL_TEST=1`. No real SMS or email was sent. Provider tests use mocks. Initial runs encountered a stopped Vite server and two test-fixture setup mistakes; these were corrected and the suites above rerun successfully. The auth browser was rerun after adding resend cooldown/pending-state coverage.
+
+No remote migration, push or deployment occurred. SMS provider setup, real Mongolian carrier delivery, approved production migration 0008 and online acceptance remain unverified. [PHONE_AUTH.md](PHONE_AUTH.md) records configuration and account-operation limitations. Older results below describe earlier implementations.
+
 ## Account navigation correction — 4 December 2026
 
 The header login/register action is now a native `href="#/account"` link with a consistent label on all routes. Removed the shared, route-dependent header/seller click handler and label mutation. The separate homepage seller-registration action is a native `href="#/sell"` link. No authentication, database or deployment behavior changed.

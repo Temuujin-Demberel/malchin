@@ -1,5 +1,7 @@
 # МАЛЧИН launch runbook
 
+**December 5 account update:** new signup is phone-only. Follow [PHONE_AUTH.md](PHONE_AUTH.md) for SMS secrets/provider setup, migration 0008, verified-phone administrator bootstrap and online checks. Email configuration below applies only to retained legacy email accounts; new customer/seller signup does not require it. Earlier live inspection results are historical.
+
 **Current direction:** use the existing `malchin.store` Worker/D1 for an invited pre-launch test. Follow [PRELAUNCH.md](PRELAUNCH.md), which includes the live inspection, actual backup/restore evidence and exact same-deployment procedure. Separate staging below is deferred/optional, not a launch prerequisite.
 
 The original audit did not execute remote commands. The later read-only inspection and requested database export are recorded in PRELAUNCH.md. Creating a database, configuring DNS/Access/secrets, applying remote migrations, bootstrapping an administrator, deploying, pushing or merging to deployment-connected `main` still requires the owner's explicit approval for those actions. The commands below are a reviewable procedure, not authorization. Run from `malchin-figma-code/` with the application lockfile and Node >=22.

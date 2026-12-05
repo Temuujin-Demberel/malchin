@@ -1,5 +1,7 @@
 # Controlled pre-launch on the existing malchin.store deployment
 
+**December 5 account update:** new accounts use phone/password and SMS, with customer/seller choice and onboarding inside `#/account`. [PHONE_AUTH.md](PHONE_AUTH.md) adds migration 0008, SMS configuration, compatibility limits and real carrier-delivery acceptance. The live deployment/Git/database evidence below is from **December 3**, not a fresh inspection. Recheck it before any approved release.
+
 Current release path, updated **3 December 2026**: use the existing Worker and D1 at `malchin.store`, restrict access to invited testers, deploy the reviewed marketplace implementation after approval, and test it online. **A separate staging Worker/database/domain is not required.** The owner confirms the site is deployed but not officially launched and has no active customers.
 
 No push, merge, remote migration, administrator grant, DNS/Access/secret change or deployment was performed during this inspection. Remote activity was limited to metadata/public GETs, SELECT/integrity queries and a requested database export. The export can briefly pause queries; it did not change business data. All upgrade/restore work ran locally.
@@ -103,13 +105,16 @@ Here `production` means the **existing Cloudflare resource**, not permission to 
 
 Refresh the private export/bookmark immediately before release if needed using `wrangler d1 export ... --remote --output <unique-private-file.sql>` and `wrangler d1 time-travel info ...`; keep signed export URLs out of shared output. Verify the new file with the local helper. Do not apply migrations until the access gate, backup and exact release SHA/config are approved.
 
-### B. Approved mail configuration, migrations and deployment
+### B. Approved SMS configuration, migrations and deployment
 
-Prerequisites: invited-only gate verified; sender/domain and any mail DNS changes approved/configured; backup verified; owner explicitly approves the six remote migrations, secret update and this Worker deployment. A secret update can create a Worker deployment/version, so it is included in the approval and must happen behind the gate.
+Prerequisites: invited-only gate verified; SMS provider/sender configured as described in [PHONE_AUTH.md](PHONE_AUTH.md); fresh backup verified; owner explicitly approves pending migrations through 0008, secret updates and this Worker deployment. A secret update can create a Worker deployment/version, so it is included in the approval and must happen behind the gate. New accounts do not need email DNS or an email provider.
 
 ```powershell
 node scripts/release-config.js check production
-npx wrangler secret put RESEND_API_KEY --config .wrangler/release/production.json
+npx wrangler secret put SMS_CODE_SECRET --config .wrangler/release/production.json
+npx wrangler secret put TWILIO_ACCOUNT_SID --config .wrangler/release/production.json
+npx wrangler secret put TWILIO_AUTH_TOKEN --config .wrangler/release/production.json
+npx wrangler secret put TWILIO_MESSAGING_SERVICE_SID --config .wrangler/release/production.json
 npx wrangler d1 migrations apply malchin-catalog --remote --config .wrangler/release/production.json
 npx wrangler d1 execute malchin-catalog --remote --config .wrangler/release/production.json --file scripts/preflight-marketplace.sql
 npx wrangler deploy --config .wrangler/release/production.json --message "Reviewed prelaunch release <approved-git-sha>"
@@ -117,11 +122,11 @@ npx wrangler deployments status --json --config .wrangler/release/production.jso
 npx wrangler secret list --config .wrangler/release/production.json
 ```
 
-Replace the message placeholder with the approved commit SHA before executing. Do not use `npm run deploy` or `npm run deploy:worker`: their migration side effect prevents separate review. Do not run `0001_catalog.sql` manually, re-seed, reset D1 or import the backup into the live database as part of normal deployment. With the gate still closed, check migration ledger 0001–0007, zero anomalies, expected API version behavior and no local test-mail fields.
+Replace the message placeholder with the approved commit SHA before executing. Do not use `npm run deploy` or `npm run deploy:worker`: their migration side effect prevents separate review. Do not run `0001_catalog.sql` manually, re-seed, reset D1 or import the backup into the live database as part of normal deployment. With the gate still closed, check migration ledger 0001–0008, zero anomalies, expected API behavior and absence of local test-SMS/test-mail fields. Retained legacy email accounts additionally need their separately approved mail configuration.
 
 ### C. Approved initial administrator
 
-The operator registers/verifies through the application, supplies their account UUID (never their password), and the authorized database operator checks UUID/email/verification privately. Then:
+The operator registers/verifies through the application, supplies their account UUID (never their password), and the authorized database operator checks UUID/phone/verification privately. Then:
 
 ```powershell
 $operatorUserId=Read-Host 'Approved verified operator UUID'
@@ -144,8 +149,8 @@ Obtain approval for controlled online test-account/listing/order writes with a n
 | Step | Required result |
 | --- | --- |
 | 1. Gate | Uninvited browser cannot obtain HTML, assets or API; invited browser can. Check alternate hosts/previews are disabled or protected. |
-| 2. Account/mail | Register customer, refresh, receive actual verification email, follow link through Access, verify once, log in again. Secure/HttpOnly/SameSite host-only cookie. Expired/replayed/wrong-purpose links fail. |
-| 3. Reset/revocation | Use two sessions; receive real reset email; change password; old sessions/password fail and new password succeeds. Logout invalidates its old cookie. Missing/wrong Origin mutations are rejected. |
+| 2. Account/SMS | Register customer and seller without email; receive real SMS, verify once and log in again. Seller location stays inside the account flow. Secure/HttpOnly/SameSite host-only cookie. Wrong, expired, replayed and wrong-purpose codes fail; resend cooldown works. |
+| 3. Reset/revocation | Use two sessions; receive real reset SMS; change password; old sessions/password fail and new password succeeds. Logout invalidates its old cookie. Missing/wrong Origin mutations are rejected. |
 | 4. Approval/ownership | Create seller applications with two controlled accounts; pending cannot publish; approved seller can. A second seller/customer cannot edit/read private listings or mutate another seller's orders. Ordinary user cannot administer. |
 | 5. Pricing/order | Create a clearly named TEST listing with 2 half-units, whole 1,000,001 MNT, half 550,001 MNT, delivery 15,000 MNT. Whole delivery total 1,015,001; pickup fee zero. Request persists as unpaid/pending, no payment success. Samples remain non-orderable. |
 | 6. Concurrency/retry | Two customers compete for the same 2 half-units: no oversell. Same customer/key/payload retry returns one order/ID; changed payload with same key fails. Deliberately lose a post-commit response, retry the same form, and check the reload/history safeguard. |
@@ -162,7 +167,7 @@ If a migration fails, stop before deployment, keep Access enabled, inspect the l
 
 The recorded bookmark/export can restore the baseline **only under separate explicit restore approval**. After test writes begin, restoring that baseline loses those new accounts/orders; export/reconcile first. Because the owner reports no active customers, the controlled trial is simpler, but that is not permission to discard unknown data or erase the database.
 
-**Before inviting testers:** exact invite list and Access gate; verified mail/sender/key; approved 0002–0007 migration/deployment; successful real email/auth and initial-admin checks. API permission gaps for Access/build configuration require an operator dashboard check, not another environment.
+**Before inviting testers:** exact invite list and Access gate; verified SMS provider/sender/secrets; approved pending migrations through 0008 and deployment; successful real phone-auth/recovery and initial-admin checks. API permission gaps for Access/build configuration require an operator dashboard check, not another environment.
 
 **Before official public launch:** online test matrix passes; adequate Worker CPU/budget and basic error/mail monitoring; real seller identities/listings/stock/prices reviewed; samples/representative photos and public component-lab visibility decided; approved support, privacy, terms, cancellation/delivery/refund information; named operator and backup/recovery procedure. Approve the **unpaid order-request model** explicitly: the app has no payment capture, refund transaction, courier booking or automatic reservation expiry. Those integrations are not prerequisites for an expressly approved manual request pilot, but they must not be advertised as working. Review stale requests manually during the pilot.
 

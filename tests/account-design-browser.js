@@ -27,13 +27,13 @@ try{
  await check('Welcome, role selection, Back and browser history work',async()=>{
   await go('');await page.getByRole('button',{name:'Бүртгэл үүсгэх',exact:true}).click();await page.locator('.auth-choices').waitFor();
   await page.getByRole('button',{name:/Малчин \(Борлуулагч\)/}).click();await page.locator('[name=passwordConfirmation]').waitFor();
-  assert.match(await page.locator('.auth-description').textContent(),/утас, байршлаа/);
+  assert.match(await page.locator('.auth-description').textContent(),/байршлаа/);
   await page.getByRole('button',{name:'Буцах',exact:true}).click();await page.locator('.auth-choices').waitFor();
   await page.getByRole('button',{name:/Хэрэглэгч \(Худалдан авагч\)/}).click();await page.locator('[name=passwordConfirmation]').waitFor();
   await page.goBack();await page.locator('.auth-choices').waitFor();await page.goForward();await page.locator('[name=passwordConfirmation]').waitFor();
  });
  await check('Password toggle and confirmation prevent invalid registration',async()=>{
-  await page.getByLabel('Овог, нэр',{exact:true}).fill('Туршилтын хэрэглэгч');await page.getByLabel('Имэйл',{exact:true}).fill('validation@example.mn');
+  await page.getByLabel('Овог, нэр',{exact:true}).fill('Туршилтын хэрэглэгч');await page.getByLabel('Утасны дугаар',{exact:true}).fill('99112233');
   await page.getByLabel('Шинэ нууц үг',{exact:true}).fill('Local validation password!');await page.getByLabel('Нууц үг давтах',{exact:true}).fill('A different password!');
   let registrations=0;const count=request=>{if(request.url().endsWith('/api/auth/register'))registrations++};page.on('request',count);
   await page.locator('.auth-form button[type=submit]').click();assert.equal(registrations,0);
@@ -45,12 +45,12 @@ try{
  await check('Failed and pending submissions preserve fields and prevent duplicate requests',async()=>{
   await go('?view=login');let release,requests=0;
   await page.route('**/api/auth/login',async route=>{requests++;await new Promise(resolve=>{release=resolve});await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Түр алдаа. Дахин оролдоно уу.'})})});
-  await page.getByLabel('Имэйл',{exact:true}).fill('failure@example.mn');await page.getByLabel('Нууц үг',{exact:true}).fill('Local validation password!');
+  await page.getByLabel('Утасны дугаар',{exact:true}).fill('88112233');await page.getByLabel('Нууц үг',{exact:true}).fill('Local validation password!');
   await page.locator('.auth-form button[type=submit]').click();await page.waitForFunction(()=>document.querySelector('.auth-form').getAttribute('aria-busy')==='true');
   await page.locator('.auth-form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
   assert.equal(requests,1);assert.equal(await page.locator('.auth-form button[type=submit]').isDisabled(),true);
   release();await page.waitForFunction(()=>document.querySelector('.auth-form').getAttribute('aria-busy')==='false');
-  assert.equal(await page.getByLabel('Имэйл',{exact:true}).inputValue(),'failure@example.mn');assert.ok(await page.locator('.form-feedback').textContent());
+  assert.equal(await page.getByLabel('Утасны дугаар',{exact:true}).inputValue(),'88112233');assert.ok(await page.locator('.form-feedback').textContent());
   assert.equal(await page.locator('.form-feedback').evaluate(node=>node===document.activeElement),true);await page.unroute('**/api/auth/login');
  });
  await check('200% text, reduced motion and mobile navigation remain usable',async()=>{
@@ -76,20 +76,20 @@ try{
    assert.equal(new URL(page.url()).hash,'#/account');
   }
  });
- await check('Explicit seller CTA opens onboarding; seller/customer signup links and API retry work',async()=>{
+ await check('Every signup entry uses account selection; legacy sell redirects and API retry works',async()=>{
   await page.setViewportSize({width:1440,height:900});await page.goto(base+'/');
-  await page.locator('.hero-cta a[href="#/sell"]').click();await page.locator('.auth-welcome-actions').waitFor();
-  assert.ok(page.url().endsWith('#/sell'));assert.equal(await page.locator('.account-shell').count(),1);
+  await page.locator('.hero-cta a[href="#/account?view=choose"]').click();await page.locator('.auth-choices').waitFor();
+  assert.ok(page.url().endsWith('#/account?view=choose'));assert.equal(await page.locator('.account-shell').count(),1);assert.equal(await page.locator('a[href="#/sell"]').count(),0);
   for(const width of [320,390,768,1024,1440]){
    await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    if([390,1440].includes(width))await page.screenshot({path:`${output}/sell-welcome-${width}.png`,fullPage:true});
   }
-  await page.locator('a[href="#/account?view=register&type=seller"]').click();await page.locator('[name=passwordConfirmation]').waitFor();assert.match(await page.locator('#page-content h1').textContent(),/Малчны/);
-  await page.goBack();await page.locator('.auth-welcome-actions').waitFor();await page.locator('a[href="#/account?view=register&type=customer"]').click();await page.locator('[name=passwordConfirmation]').waitFor();assert.match(await page.locator('#page-content h1').textContent(),/Хэрэглэгчийн/);
+  await page.getByRole('button',{name:/Малчин \(Борлуулагч\)/}).click();await page.locator('[name=passwordConfirmation]').waitFor();assert.match(await page.locator('#page-content h1').textContent(),/Малчны/);assert.equal(await page.locator('[name=email]').count(),0);
+  await page.goBack();await page.locator('.auth-choices').waitFor();await page.getByRole('button',{name:/Хэрэглэгч \(Худалдан авагч\)/}).click();await page.locator('[name=passwordConfirmation]').waitFor();assert.match(await page.locator('#page-content h1').textContent(),/Хэрэглэгчийн/);
   await page.route('**/api/auth/me',route=>route.fulfill({status:502,contentType:'text/html',body:'API unavailable'}));
-  await page.goto(base+'/#/sell');await page.locator('.auth-card [role=alert]').waitFor();assert.equal(await page.locator('.account-shell').count(),1);
-  await page.unroute('**/api/auth/me');await page.getByRole('button',{name:'Дахин ачаалах',exact:true}).click();await page.locator('.auth-welcome-actions').waitFor();
-  await page.locator('a[href="#/account?view=login"]').click();await page.locator('[name=email]').waitFor();
+  await page.goto(base+'/#/sell');await page.locator('.auth-card [role=alert]').waitFor();assert.equal(await page.locator('.account-shell').count(),1);assert.ok(page.url().endsWith('#/account?view=choose'));
+  await page.unroute('**/api/auth/me');await page.getByRole('button',{name:'Дахин ачаалах',exact:true}).click();await page.locator('.auth-choices').waitFor();
+  await page.getByRole('button',{name:'Буцах',exact:true}).click();await page.getByRole('button',{name:'Нэвтрэх',exact:true}).click();await page.locator('[name=phone]').waitFor();
  });
  await check('Account styling is removed when returning to the marketplace',async()=>{
   await page.goto(base+'/#/products');await page.locator('mc-product-list').waitFor();assert.equal(await page.locator('.account-shell').count(),0);

@@ -27,9 +27,9 @@ flowchart TB
 
 | Module | Owns | Public contracts | Storage |
 | --- | --- | --- | --- |
-| Auth | Accounts, credentials, sessions, verification/reset, throttling and audit statements | `accountPage`, `authAPI`, `requireUser`, `checkOrigin`, `auditStatement` | D1 `users`, `sessions`, `auth_tokens`, `auth_limits`, `audit_events` |
+| Auth | Accounts, credentials, sessions, verification/reset, throttling and audit statements | `accountPage`, `authAPI`, `requireUser`, `checkOrigin`, `auditStatement` | D1 `users`, `sessions`, `auth_tokens`, `phone_challenges`, `auth_limits`, `audit_events` |
 | Catalog | Public catalog, owned listing writes, variant prices and shared stock reservations | Catalog readers/renderers, `catalogAPI`, `marketplaceCatalogAPI`, purchase/reservation read contracts and reservation commands | D1 `products`, `product_variants`, `product_reservations`, write guards |
-| Sellers | Public seller visibility, private onboarding and approved membership | `registrationPage`, `sellersAPI`, `publicSellerReadModel`, `onboardingAPI`, `sellerForUser` | D1 `sellers`, `seller_applications`, `seller_memberships` |
+| Sellers | Public seller visibility, private onboarding and approved membership | `onboardingPanel`, `sellersAPI`, `publicSellerReadModel`, `onboardingAPI`, `sellerForUser` | D1 `sellers`, `seller_applications`, `seller_memberships` |
 | Saved | Saved product IDs and saved-list view | `createSavedStore`, `savedPage` | Browser `malchin:favorites` |
 | Orders | Local drafts and real immutable order requests, pricing snapshots and fulfillment state machine | `createOrdersStore`, `ordersPage`, `checkoutPanel`, `remoteOrdersPage`, `ordersAPI` | Browser `malchin:drafts`; D1 `orders`, write guards |
 
@@ -67,6 +67,8 @@ migrations/                    # One ordered migration history for the shared da
 ```
 
 ## Boundary rules
+
+The browser composition root injects Sellers' `onboardingPanel` into Auth's unified account view; Auth does not import Sellers. Auth owns phone/password credentials and SMS challenge lifecycle. Shared SMS transport owns no business SQL.
 
 1. Other modules and composition roots import only a module's `client/index.js` or `server/index.js`. Repository files, stores and renderers are private implementation details.
 2. Client code cannot import server code. Server code cannot import browser code. Public entries are split by runtime so the frontend cannot accidentally bundle database access.

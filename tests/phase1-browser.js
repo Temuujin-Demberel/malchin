@@ -90,7 +90,7 @@ try{
    layouts.push({width,route,...result});assert.ok(result.scroll<=width,JSON.stringify(layouts.at(-1)));assert.deepEqual(result.tiny,[],JSON.stringify(layouts.at(-1)));assert.equal(result.broken,false);
    if(width===390||width===1440){await page.locator('footer').scrollIntoViewIfNeeded();await page.screenshot({path:`test-results/phase1/${route.replaceAll('/','')||'home'}-${width}.png`,fullPage:true});}
   }
-  for(const [href,expected] of [['#/products?category=dairy','catalog'],['#/saved','saved'],['#/orders','orders'],['#/sell','sell'],['#/how-it-works','instructions']]){
+  for(const [href,expected] of [['#/products?category=dairy','catalog'],['#/saved','saved'],['#/orders','orders'],['#/account?view=choose','account'],['#/how-it-works','instructions']]){
    await page.locator(`footer a[href="${href}"]`).click();await page.waitForURL(url=>url.hash===href);
    if(expected==='catalog')await count(1);
    if(expected==='instructions')assert.equal(await page.locator('#how-it-works').isVisible(),true);

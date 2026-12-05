@@ -17,7 +17,7 @@ export function accountPage(target,api,route){
  const status=feedback(),call=(path,options={})=>apiRequest('/api/auth/'+path,{signal,...options});
  const seller=route.query.get('type')==='seller';
  let childView;
- // A non-secret, user-scoped UI preference resumes the chosen flow after email links.
+ // A non-secret, user-scoped UI preference resumes the chosen flow after verification.
  // It never grants seller access; the server checks verification and approval.
  const intentKey=id=>'malchin:onboarding:'+id;
  function sellerIntent(id){try{return localStorage.getItem(intentKey(id))==='seller'}catch{return false}}
@@ -29,6 +29,7 @@ export function accountPage(target,api,route){
  function show(...children){childView?.dispose();childView=null;status.replaceChildren();host.replaceChildren(...children)}
  function card(...children){return el('div',{class:'auth-card'},...children)}
  function deliveryStatus(result,message){
+  if(result.testSMS){status.replaceChildren(el('span',{text:'Локал туршилт — SMS илгээгээгүй. Код: '}),el('strong',{'data-testid':'local-sms-code',text:result.testSMS.code}));return}
   if(result.testDelivery){const url=result.testDelivery.text.split('\n')[0];status.replaceChildren(el('span',{text:'Локал туршилт: имэйл илгээгээгүй. '}),el('a',{href:url,text:'Туршилтын холбоос нээх'}))}
   else status.textContent=message;
  }
@@ -65,39 +66,60 @@ export function accountPage(target,api,route){
   const choice=(type,heading,description)=>el('button',{type:'button',class:'auth-choice '+(type==='seller'?'auth-primary':'auth-secondary'),onclick:()=>navigate('register',type)},icon(type==='seller'?'seller':'user'),el('strong',{text:heading}),el('p',{text:description}),el('span',{class:'auth-choice-arrow'},icon('arrow')));
   show(el('div',{class:'auth-welcome'},back(),title('Бүртгэл үүсгэх'),el('p',{class:'auth-intro',text:'Та МАЛЧИН (борлуулагч) эсвэл ХЭРЭГЛЭГЧ (худалдан авагч) аль төрлөөр бүртгүүлэх вэ?'}),el('div',{class:'auth-choices'},choice('seller','Малчин (Борлуулагч)','Өөрийн мал, малын бүтээгдэхүүнээ борлуулах хүсэлт гаргах.'),choice('customer','Хэрэглэгч (Худалдан авагч)','Малчны бүтээгдэхүүнийг шууд худалдан авах.'))));
  }
- function emailForm(action){
+ function smsCodeForm(result,{purpose,phone}){
+  let challengeId=result.challengeId;
+  const reset=purpose==='reset',form=el('form',{class:'registration-form auth-form'});
+  form.append(field('SMS код','code',{symbol:'lock',inputmode:'numeric',autocomplete:'one-time-code',pattern:'[0-9]{6}',minlength:6,maxlength:6}));
+  if(reset)passwordFields(form,true);
+  submit(form,reset?'Нууц үг шинэчлэх':'Утас баталгаажуулах',async data=>{
+   await call(reset?'reset-password':'verify-phone',{method:'POST',data:{challengeId,...(reset?{phone}:{}),...data}});
+   if(signal.aborted)return;await render(reset?'login':route.query.get('view'));
+   if(reset)status.textContent='Нууц үг шинэчлэгдлээ. Шинээр нэвтэрнэ үү.';
+  });
+  const resend=button('Код дахин авах',async()=>{
+   if(form.getAttribute('aria-busy')==='true')return;
+   form.setAttribute('aria-busy','true');const controls=[...form.querySelectorAll('button')];controls.forEach(control=>control.disabled=true);
+   try{const next=await call(reset?'forgot-password':'send-phone-verification',{method:'POST',data:reset?{phone}:{}});if(signal.aborted)return;challengeId=next.challengeId;form.querySelector('[name=code]').value='';deliveryStatus(next,'Шинэ код хүссэн. SMS-ээ шалгана уу.')}
+   catch(error){if(!signal.aborted)status.textContent=error.message}finally{form.setAttribute('aria-busy','false');controls.forEach(control=>control.disabled=false)}
+  },'auth-back');
+  // Resend participates in the form's pending state, preventing concurrent code changes.
+  form.append(resend);
+  show(card(back(()=>reset?navigate('forgot'):render()),title(reset?'Нууц үг сэргээх':'Утас баталгаажуулах'),el('p',{class:'auth-description',text:'SMS-ээр ирсэн 6 оронтой кодоо оруулна уу. Код 5 минут хүчинтэй. Дахин авахын өмнө 60 секунд хүлээнэ үү.'}),form));
+  deliveryStatus(result,reset?'Бүртгэлтэй дугаар бол SMS код илгээгдэнэ.':'SMS-ээр ирсэн кодоо оруулна уу.');
+ }
+ function credentialForm(action){
   const register=action==='register',forgot=action==='forgot-password';
   const heading=register?(seller?'Малчны бүртгэл':'Хэрэглэгчийн бүртгэл'):forgot?'Нууц үг сэргээх':'Нэвтрэх';
   const form=el('form',{class:'registration-form auth-form'});
   if(register)form.append(field('Овог, нэр','name',{autocomplete:'name',minlength:2,maxlength:100}));
-  form.append(field('Имэйл','email',{symbol:'mail',type:'email',autocomplete:'email',maxlength:254,placeholder:'name@example.com',autocapitalize:'none',spellcheck:'false'}));
+  form.append(field('Утасны дугаар','phone',{symbol:'user',type:'tel',autocomplete:'tel',inputmode:'tel',pattern:'(?:[+]976)?[0-9]{8}',minlength:8,maxlength:12,placeholder:'+976 8 оронтой дугаар'}));
   if(!forgot)passwordFields(form,register);
   if(!register&&!forgot)form.append(el('button',{type:'button',class:'auth-forgot',text:'Нууц үг мартсан',onclick:()=>navigate('forgot')}));
-  submit(form,register?'Бүртгэл үүсгэх':forgot?'Сэргээх холбоос авах':'Нэвтрэх',async data=>{
+  submit(form,register?'Бүртгэл үүсгэх':forgot?'SMS код авах':'Нэвтрэх',async data=>{
    const result=await call(action,{method:'POST',data});if(signal.aborted)return;
-   if(forgot)deliveryStatus(result,'Бүртгэл байгаа бол сэргээх холбоос имэйлээр илгээгдэнэ.');
+   if(forgot)smsCodeForm(result,{purpose:'reset',phone:data.phone});
    else if(register){setSellerIntent(result.user.id,seller);api.navigate('/account?view='+(seller?'onboarding':'verify'),{replace:true})}
    else await render('login');
   });
-  const copy=register?(seller?'Эхлээд бүртгэл үүсгэж, имэйлээ баталгаажуулна. Дараа нь утас, байршлаа бөглөж малчны хүсэлтээ илгээнэ.':'Имэйлээ баталгаажуулаад бүтээгдэхүүн сонгож, захиалгаа өгөөрэй.'):forgot?'Бүртгэлтэй имэйлээ оруулна уу. Нууц үг сэргээх холбоос илгээнэ.':'Малчин болон хэрэглэгч аль аль нь имэйл хаягаараа нэвтэрнэ.';
+  const copy=register?(seller?'Бүртгэл үүсгэж, утсаа SMS кодоор баталгаажуулна. Дараагийн алхамд байршлаа бөглөнө.':'Утасны дугаараа SMS кодоор баталгаажуулаад бүтээгдэхүүн сонгож, захиалгаа өгөөрэй.'):forgot?'Бүртгэлтэй утасны дугаараа оруулна уу. Нууц үг сэргээх SMS код хүснэ.':'Малчин болон хэрэглэгч аль аль нь утасны дугаараараа нэвтэрнэ.';
   show(card(back(()=>navigate(register?'choose':forgot?'login':'')),register?el('div',{class:'auth-account-icon'},icon(seller?'seller':'user')):null,title(heading),el('p',{class:'auth-description',text:copy}),form,register&&seller?el('p',{class:'auth-hint',text:'Зар нийтлэх эрх администраторын зөвшөөрлөөр нээгдэнэ.'}):!register&&!forgot?el('div',{class:'auth-switch'},'Бүртгэлгүй юу? ',el('button',{type:'button',text:'Бүртгэл үүсгэх',onclick:()=>navigate('choose')})):null));
  }
  async function render(guestView=route.query.get('view')){
   show(card(el('p',{role:'status',text:'Ачаалж байна…'})));
   try{
    const {user}=await call('me');if(signal.aborted)return;
-   if(!user){if(guestView==='register')emailForm('register');else if(['choose','onboarding'].includes(guestView))choose();else if(guestView==='forgot')emailForm('forgot-password');else if(guestView==='login')emailForm('login');else welcome();return}
+   if(!user){if(guestView==='register')credentialForm('register');else if(['choose','onboarding'].includes(guestView))choose();else if(guestView==='forgot')credentialForm('forgot-password');else if(guestView==='login')credentialForm('login');else welcome();return}
    const onboarding=guestView==='onboarding';
    if(onboarding)setSellerIntent(user.id,true);
-   if(user.emailVerified&&sellerIntent(user.id)&&!onboarding){api.navigate('/account?view=onboarding',{replace:true});return}
-   if(onboarding&&user.emailVerified){
+   if(user.verified&&sellerIntent(user.id)&&!onboarding&&['login','verify'].includes(guestView)){api.navigate('/account?view=onboarding',{replace:true});return}
+   if(onboarding&&user.verified){
     const panel=card(link('← Миний бүртгэл','/account','auth-button auth-back'),title('Малчны бүртгэл'));
     show(panel);childView=api.mountSeller(panel,{user,onSubmitted:()=>setSellerIntent(user.id,false)});return;
    }
-   const panel=card(title(onboarding?'Малчны бүртгэл':'Миний бүртгэл'),el('h2',{text:user.name}),el('p',{class:'auth-email',text:user.email}),el('p',{class:'auth-verification',text:user.emailVerified?'Имэйл баталгаажсан':'Имэйл баталгаажаагүй'}));
+   const panel=card(title(onboarding?'Малчны бүртгэл':'Миний бүртгэл'),el('h2',{text:user.name}),el('p',{class:'auth-email',text:user.phone||user.email}),el('p',{class:'auth-verification',text:user.phone?(user.phoneVerified?'Утас баталгаажсан':'Утас баталгаажаагүй'):(user.emailVerified?'Имэйл баталгаажсан':'Имэйл баталгаажаагүй')}));
    show(panel);
-   if(!user.emailVerified)panel.append(el('p',{class:'auth-description',text:onboarding?'Имэйлээ баталгаажуулаад дахин нэвтэрнэ үү. Дараагийн алхамд утас, байршлаа бөглөнө.':'Захиалга өгөхийн өмнө имэйлээ баталгаажуулна уу.'}),button('Баталгаажуулах имэйл авах',async event=>{
-    const control=event.currentTarget;control.disabled=true;try{const result=await call('send-verification',{method:'POST',data:{}});if(!signal.aborted)deliveryStatus(result,'Баталгаажуулах холбоос имэйлээр илгээгдлээ.')}catch(error){if(!signal.aborted)status.textContent=error.message}finally{control.disabled=false}
+   if(!user.verified)panel.append(el('p',{class:'auth-description',text:user.phone?(onboarding?'Утсаа баталгаажуулсны дараа энд байршлаа бөглөж үргэлжлүүлнэ.':'Захиалга өгөхийн өмнө утсаа SMS кодоор баталгаажуулна уу.'):'Өмнөх бүртгэлийн имэйлээ баталгаажуулна уу.'}),button(user.phone?'SMS код авах':'Баталгаажуулах имэйл авах',async event=>{
+    const control=event.currentTarget;control.disabled=true;try{const result=await call(user.phone?'send-phone-verification':'send-verification',{method:'POST',data:{}});if(!signal.aborted){if(user.phone)smsCodeForm(result,{purpose:'verify',phone:user.phone});else deliveryStatus(result,'Баталгаажуулах холбоос имэйлээр илгээгдлээ.')}}catch(error){if(!signal.aborted)status.textContent=error.message}finally{control.disabled=false}
    }));
    panel.append(el('div',{class:'auth-account-links'},...(!onboarding?[link('Малчны бүртгэл','/account?view=onboarding','auth-button auth-secondary')]:[]),link('Миний захиалга','/orders','auth-button auth-secondary')));
    if(user.role==='admin')panel.append(link('Удирдлага','/admin','auth-button auth-secondary'));

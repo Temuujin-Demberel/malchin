@@ -2,6 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
+import {randomInt} from 'node:crypto';
 const base=process.env.BASE_URL,state=process.env.D1_TEST_STATE;
 assert.ok(base&&['localhost','127.0.0.1'].includes(new URL(base).hostname)&&state?.includes('implementation-test'),'Use the isolated local implementation-test database');
 const sql=command=>execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','malchin-catalog','--local','--persist-to',state,'--command',command],{stdio:'pipe'});
@@ -10,19 +11,19 @@ const errors=[],created=[],passed=[];fs.mkdirSync('test-results/marketplace',{re
 async function layouts(page,label){for(const width of [360,390,768,1280,1440]){await page.setViewportSize({width,height:1000});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' '+width);if(width===390||width===1440)await page.screenshot({path:`test-results/marketplace/${label}-${width}.png`,fullPage:label!=='admin'});}}
 async function account(label){
  const context=await browser.newContext(),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
- const email=`${label}-${crypto.randomUUID()}@example.mn`,password='Local marketplace password!';
+ const phone=String(randomInt(90000000,99999999)),password='Local marketplace password!';
  async function call(path,data,method=data?'POST':'GET',headers={}){const response=await context.request.fetch(base+path,{method,headers:{Origin:base,...headers},...(data?{data}:{})});return {status:response.status(),data:await response.json()}}
- const registered=await call('/api/auth/register',{name:label,email,password});assert.equal(registered.status,201);
- const mail=(await call('/api/auth/send-verification',{})).data.testDelivery;assert.ok(mail);
- const token=new URLSearchParams(new URL(mail.text.split('\n')[0]).hash.split('?')[1]).get('token');assert.equal((await call('/api/auth/verify-email',{token})).status,200);
- assert.equal((await call('/api/auth/login',{email,password})).status,200);return {page,call,id:registered.data.user.id,login:()=>call('/api/auth/login',{email,password})};
+ const registered=await call('/api/auth/register',{name:label,phone,password});assert.equal(registered.status,201);
+ const sms=(await call('/api/auth/send-phone-verification',{})).data;assert.ok(sms.testSMS);
+ assert.equal((await call('/api/auth/verify-phone',{challengeId:sms.challengeId,code:sms.testSMS.code})).status,200);
+ return {page,call,id:registered.data.user.id,phone,login:()=>call('/api/auth/login',{phone,password})};
 }
 try{
  const seller=await account('Seller'),customer=await account('Customer'),other=await account('Other'),admin=await account('Admin');
  assert.match(admin.id,/^[a-f0-9-]+$/);execFileSync(process.execPath,['scripts/grant-admin-local.js',admin.id],{stdio:'pipe',env:{...process.env,D1_TEST_STATE:state}});
  assert.equal((await admin.call('/api/auth/me')).data.user,null);assert.equal((await admin.login()).status,200);
- await seller.page.goto(base+'/#/sell',{waitUntil:'networkidle'});
- for(const [name,value] of Object.entries({phone:'99112233',province:'Төв',district:'Сум'}))await seller.page.locator(`[name=${name}]`).fill(value);
+ await seller.page.goto(base+'/#/account?view=onboarding',{waitUntil:'networkidle'});
+ for(const [name,value] of Object.entries({province:'Төв',district:'Сум'}))await seller.page.locator(`[name=${name}]`).fill(value);
  await seller.page.getByRole('button',{name:'Хүсэлт илгээх'}).click();await seller.page.getByText('Хүсэлт хүлээн авлаа',{exact:true}).waitFor();
  assert.equal((await seller.call('/api/seller/listings')).status,403);
  await admin.page.goto(base+'/#/admin',{waitUntil:'networkidle'});
