@@ -1,4 +1,4 @@
--- Read-only; requires 0002-0005, also valid after 0006-0007. Every anomaly
+-- Read-only; requires marketplace migrations through 0008. Every anomaly
 -- count below must be zero. Investigate privately; never repair automatically.
 PRAGMA foreign_key_check;
 PRAGMA quick_check;
@@ -10,5 +10,5 @@ SELECT COUNT(*) AS insufficient_cancellation_headroom FROM products p WHERE p.st
 SELECT COUNT(*) AS bad_order_totals FROM orders WHERE total!=unit_price*quantity+delivery_fee;
 SELECT COUNT(*) AS product_guards FROM product_write_guards;
 SELECT COUNT(*) AS order_guards FROM order_write_guards;
-SELECT role,email_verified,COUNT(*) AS accounts FROM users GROUP BY role,email_verified;
+SELECT role,CASE WHEN phone IS NOT NULL THEN phone_verified ELSE email_verified END AS verified,COUNT(*) AS accounts FROM users GROUP BY role,verified;
 SELECT status,payment_status,COUNT(*) AS orders FROM orders GROUP BY status,payment_status;

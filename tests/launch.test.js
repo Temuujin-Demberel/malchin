@@ -48,7 +48,7 @@ test('0006 backfills completed allocations without changing stock or historical 
 test('Initial admin SQL rejects unverified users and repeat bootstrap, revokes credentials and audits atomically',()=>{
  const {db}=database();try{
   const id=crypto.randomUUID(),other=crypto.randomUUID();
-  for(const value of [id,other])db.prepare('INSERT INTO users(id,email,name,password_hash) VALUES(?,?,?,?)').run(value,value+'@example.mn','Operator','not-a-password');
+  for(const value of [id,other])db.prepare('INSERT INTO users(id,login_identifier,name,password_hash) VALUES(?,?,?,?)').run(value,value+'@example.mn','Operator','not-a-password');
   assert.deepEqual(db.prepare(bootstrapSQL(id)).all(),[]);
   db.prepare('UPDATE users SET email_verified=1 WHERE id=?').run(id);
   db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,9999999999)').run('fixture-session',id);
@@ -75,7 +75,7 @@ test('Release preparation refuses missing/shared D1 and unsafe origin, test flag
 test('Initial admin bootstrap refuses a database missing the revocation/audit trigger',()=>{
  const {db}=database();try{
   db.exec('DROP TRIGGER revoke_credentials_on_role_change');const id=crypto.randomUUID();
-  db.prepare('INSERT INTO users(id,email,name,password_hash,email_verified) VALUES(?,?,?,?,1)').run(id,'operator@example.mn','Operator','not-a-password');
+  db.prepare('INSERT INTO users(id,login_identifier,name,password_hash,email_verified) VALUES(?,?,?,?,1)').run(id,'operator@example.mn','Operator','not-a-password');
   assert.deepEqual(db.prepare(bootstrapSQL(id)).all(),[]);assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role,'customer');
  }finally{db.close()}
 });

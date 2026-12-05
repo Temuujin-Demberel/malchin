@@ -13,6 +13,7 @@ export async function onboardingAPI(request,env){
   const data=await body(request,['name','phone','province','district','category']);
   const values=[crypto.randomUUID(),user.id,string(data.name,2,100),string(data.phone,8,8),string(data.province,2,100),string(data.district,2,100),choice(data.category,categories)];
   if(!/^\d{8}$/.test(values[3]))fail(400,'invalid_fields');
+  if(user.phone&&values[3]!==user.phone.slice(4))fail(400,'invalid_phone');
   const row=await db.prepare(`INSERT INTO seller_applications(id,user_id,name,phone,province,district,category) VALUES(?,?,?,?,?,?,?)
    ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,phone=excluded.phone,province=excluded.province,district=excluded.district,category=excluded.category,status='pending',review_note='',reviewed_by=NULL WHERE seller_applications.status='rejected' RETURNING *`).bind(...values).first();
   if(!row)fail(409,'application_exists');return json({application:row},201);

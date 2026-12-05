@@ -60,8 +60,8 @@ test('module dependency graph has no cycles',()=>{
 
 test('SQL stays with its owning module and the application has one deployment',()=>{
  for(const [file,source] of sources){
-  const owners={products:'catalog',product_variants:'catalog',product_reservations:'catalog',product_write_guards:'catalog',sellers:'sellers',seller_applications:'sellers',seller_memberships:'sellers',users:'auth',sessions:'auth',auth_tokens:'auth',auth_limits:'auth',audit_events:'auth',orders:'orders',order_write_guards:'orders'};
-  for(const [,table] of source.matchAll(/\b(?:FROM|JOIN|UPDATE|INTO)\s+(products|product_variants|product_reservations|product_write_guards|sellers|seller_applications|seller_memberships|users|sessions|auth_tokens|auth_limits|audit_events|order_write_guards|orders)\b/gi)){
+  const owners={products:'catalog',product_variants:'catalog',product_reservations:'catalog',product_write_guards:'catalog',sellers:'sellers',seller_applications:'sellers',seller_memberships:'sellers',users:'auth',sessions:'auth',auth_tokens:'auth',auth_limits:'auth',phone_challenges:'auth',audit_events:'auth',orders:'orders',order_write_guards:'orders'};
+  for(const [,table] of source.matchAll(/\b(?:FROM|JOIN|UPDATE|INTO)\s+(products|product_variants|product_reservations|product_write_guards|sellers|seller_applications|seller_memberships|users|sessions|auth_tokens|auth_limits|phone_challenges|audit_events|order_write_guards|orders)\b/gi)){
    const owner=owners[table.toLowerCase()];
    assert.equal(moduleOf(file),owner+'/server',`${file} directly accesses ${table}`);
   }

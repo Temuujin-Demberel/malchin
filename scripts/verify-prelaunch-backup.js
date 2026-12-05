@@ -17,7 +17,7 @@ export function verifyBackup(filename){
   assert.deepEqual(applied,['0001_catalog.sql'],'This rehearsal targets the inspected catalog-only deployment. Reassess a newer backup before upgrading it.');
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
   const before=['products','sellers'].map(table=>({table,columns:db.prepare('PRAGMA table_info('+table+')').all().map(c=>c.name),rows:db.prepare('SELECT * FROM '+table+' ORDER BY id').all()}));
-  const migrations=fs.readdirSync(path.join(root,'migrations')).filter(f=>/^000[2-7]_.*\.sql$/.test(f)).sort();assert.equal(migrations.length,6);
+  const migrations=fs.readdirSync(path.join(root,'migrations')).filter(f=>/^000[2-8]_.*\.sql$/.test(f)).sort();assert.equal(migrations.length,7);
   for(const migration of migrations)db.exec(fs.readFileSync(path.join(root,'migrations',migration),'utf8'));
   for(const snapshot of before)assert.deepEqual(db.prepare('SELECT '+snapshot.columns.join(',')+' FROM '+snapshot.table+' ORDER BY id').all(),snapshot.rows,'Existing '+snapshot.table+' changed');
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);

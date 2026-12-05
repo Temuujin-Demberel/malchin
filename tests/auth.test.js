@@ -4,17 +4,23 @@ import {handleAPI} from '../worker/index.js';
 import {database} from './helpers/database.js';
 import {sendEmail} from '../src/shared/server/email.js';
 import worker from '../worker/index.js';
+import {hashPassword} from '../src/modules/auth/server/crypto.js';
 const password='Correct horse battery!';
 function client(env){let cookie='';return {get cookie(){return cookie},async call(path,data,method=data?'POST':'GET',headers={}){const response=await handleAPI(new Request(env.AUTH_ORIGIN+path,{method,headers:{Origin:env.AUTH_ORIGIN,Cookie:cookie,'Content-Type':'application/json',...headers},...(data?{body:JSON.stringify(data)}:{})}),env);if(response.headers.has('Set-Cookie'))cookie=response.headers.get('Set-Cookie').split(';')[0];return {status:response.status,headers:response.headers,data:await response.json()}}}}
 const token=mail=>new URLSearchParams(new URL(mail.at(-1).text.split('\n')[0]).hash.split('?')[1]).get('token');
+// Existing email accounts are migration fixtures; new registration is phone-only.
+async function seedLegacyAccount(c,db,{name,email,password}){
+ db.prepare('INSERT INTO users(id,login_identifier,name,password_hash) VALUES(?,?,?,?)').run(crypto.randomUUID(),email.toLowerCase(),name,await hashPassword(password));
+ return c.call('/api/auth/login',{email,password});
+}
 test('A login that read credentials before a committed reset cannot create a session',async()=>{
  const {db,env,mail}=database(),c=client(env);try{
-  await c.call('/api/auth/register',{name:'Race test',email:'race@example.mn',password});
+  await seedLegacyAccount(c,db,{name:'Race test',email:'race@example.mn',password});
   await c.call('/api/auth/forgot-password',{email:'race@example.mn'});const reset=token(mail);
   const prepare=env.DB.prepare;let interrupted=false;
   env.DB.prepare=sql=>{
    const statement=prepare(sql);
-   if(sql!=='SELECT * FROM users WHERE email=?')return statement;
+   if(sql!=='SELECT * FROM users WHERE login_identifier=?')return statement;
    return {bind(...args){const bound=statement.bind(...args);return {...bound,async first(){
     const snapshot=await bound.first();
     if(!interrupted){interrupted=true;assert.equal((await c.call('/api/auth/reset-password',{token:reset,password:'Changed password!'})).status,200)}
@@ -43,7 +49,7 @@ test('Email transport requires a provider receipt and bounds failures without le
 });
 test('Failed delivery deletes its token; wrong-purpose and concurrent token consumption fail closed',async()=>{
  const {db,env,mail}=database(),c=client(env);try{
-  await c.call('/api/auth/register',{name:'Token test',email:'token@example.mn',password});
+  await seedLegacyAccount(c,db,{name:'Token test',email:'token@example.mn',password});
   const mailer=env.MAILER;env.MAILER={async send(){throw new Error('transport failure')}};
   assert.equal((await c.call('/api/auth/send-verification',{})).status,503);
   assert.equal(db.prepare('SELECT count(*) n FROM auth_tokens').get().n,0);
@@ -61,9 +67,9 @@ test('Worker adds framing/referrer protections to assets and API without enablin
   assert.match(response.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);assert.equal(response.headers.has('Access-Control-Allow-Origin'),false);
  }}finally{db.close()}
 });
-test('Registration persists salted credentials, secure cookies, email verification and revoked logout',async()=>{
+test('Legacy email accounts retain salted credentials, secure login, verification and revoked logout',async()=>{
  const {db,env,mail}=database(),c=client(env);try{
-  let r=await c.call('/api/auth/register',{name:'Өлзий',email:'User@Example.mn',password});assert.equal(r.status,201);assert.equal(r.data.user.role,'customer');assert.match(r.headers.get('Set-Cookie'),/Secure/);assert.match(r.headers.get('Set-Cookie'),/HttpOnly/);assert.match(r.headers.get('Set-Cookie'),/SameSite=Lax/);
+  let r=await seedLegacyAccount(c,db,{name:'Өлзий',email:'User@Example.mn',password});assert.equal(r.status,200);assert.equal(r.data.user.role,'customer');assert.match(r.headers.get('Set-Cookie'),/Secure/);assert.match(r.headers.get('Set-Cookie'),/HttpOnly/);assert.match(r.headers.get('Set-Cookie'),/SameSite=Lax/);
   const stored=db.prepare('SELECT * FROM users').get();assert.equal(stored.email,'user@example.mn');assert.match(stored.password_hash,/^scrypt\$16384\$8\$5\$/);assert.ok(!stored.password_hash.includes(password));assert.equal(db.prepare('SELECT token_hash FROM sessions').get().token_hash.includes(c.cookie.split('=')[1]),false);
   assert.equal((await c.call('/api/auth/me')).data.user.id,stored.id);
   assert.equal((await c.call('/api/seller-applications/me')).status,403);
@@ -77,21 +83,21 @@ test('Registration persists salted credentials, secure cookies, email verificati
   assert.equal((await c.call('/api/seller-applications/me')).status,401);
  }finally{db.close()}
 });
-test('CSRF, strict JSON, duplicate email, public admin escalation and login throttling',async()=>{
+test('CSRF, strict JSON, duplicate phone, public admin escalation and login throttling',async()=>{
  const {db,env}=database(),c=client(env);try{
-  const data={name:'Бат',email:'test@example.mn',password};
+  const data={name:'Бат',phone:'99112233',password};
   assert.equal((await c.call('/api/auth/register',data,'POST',{Origin:'https://evil.test'})).status,403);
   assert.equal((await c.call('/api/auth/register',{...data,role:'admin'})).status,400);
   assert.equal((await c.call('/api/auth/register',data)).status,201);
-  assert.equal((await c.call('/api/auth/register',{...data,email:'TEST@example.mn'})).status,409);
+  assert.equal((await c.call('/api/auth/register',{...data,phone:'+97699112233'})).status,409);
   assert.equal((await c.call('/api/admin/seller-applications')).status,403);
-  for(let i=0;i<8;i++)assert.equal((await c.call('/api/auth/login',{email:data.email,password:'wrong'})).status,401);
-  assert.equal((await c.call('/api/auth/login',{email:data.email,password})).status,429);
+  for(let i=0;i<8;i++)assert.equal((await c.call('/api/auth/login',{phone:data.phone,password:'wrong'})).status,401);
+  assert.equal((await c.call('/api/auth/login',{phone:data.phone,password})).status,429);
  }finally{db.close()}
 });
 test('Reset is email-bound, expiring, single use and revokes all sessions',async()=>{
  const {db,env,mail}=database(),c=client(env);try{
-  await c.call('/api/auth/register',{name:'Бат',email:'test@example.mn',password});const old=c.cookie;
+  await seedLegacyAccount(c,db,{name:'Бат',email:'test@example.mn',password});const old=c.cookie;
   assert.equal((await c.call('/api/auth/forgot-password',{email:'absent@example.mn'})).status,200);assert.equal(mail.length,0);
   await c.call('/api/auth/forgot-password',{email:'test@example.mn'});const expired=token(mail);db.exec('UPDATE auth_tokens SET expires_at=0');
   assert.equal((await c.call('/api/auth/reset-password',{token:expired,password:'Different password!'})).status,400);
@@ -105,11 +111,11 @@ test('Reset is email-bound, expiring, single use and revokes all sessions',async
 });
 test('Seller application requires verified account and an administrator approval; samples remain unowned',async()=>{
  const {db,env}=database(),c=client(env),admin=client(env);try{
-  await c.call('/api/auth/register',{name:'Малчин',email:'seller@example.mn',password});db.exec('UPDATE users SET email_verified=1');
+  await seedLegacyAccount(c,db,{name:'Малчин',email:'seller@example.mn',password});db.exec('UPDATE users SET email_verified=1');
   const r=await c.call('/api/seller-applications',{name:'Малчин',phone:'99112233',province:'Архангай',district:'Цэнхэр',category:'cow'});assert.equal(r.status,201);assert.equal(r.data.application.status,'pending');assert.equal(db.prepare('SELECT count(*) AS n FROM seller_memberships').get().n,0);
   const path='/api/admin/seller-applications/'+r.data.application.id;
   assert.equal((await c.call(path,{decision:'approved'},'PATCH')).status,403);
-  await admin.call('/api/auth/register',{name:'Админ',email:'admin@example.mn',password});db.exec("UPDATE users SET role='admin',email_verified=1 WHERE email='admin@example.mn'");
+  await seedLegacyAccount(admin,db,{name:'Админ',email:'admin@example.mn',password});db.exec("UPDATE users SET role='admin',email_verified=1 WHERE email='admin@example.mn'");
   assert.equal((await admin.call('/api/auth/me')).data.user,null,'promotion revokes the previous session');
   await admin.call('/api/auth/login',{email:'admin@example.mn',password});
   assert.equal((await admin.call(path,{decision:'approved',note:'Шалгасан'},'PATCH')).status,200);
@@ -119,7 +125,7 @@ test('Seller application requires verified account and an administrator approval
 });
 test('Expired sessions, missing mail configuration, oversized JSON and production test-transport isolation',async()=>{
  const {db,env}=database(),c=client(env);try{
-  await c.call('/api/auth/register',{name:'Тест',email:'test@example.mn',password});
+  await seedLegacyAccount(c,db,{name:'Тест',email:'test@example.mn',password});
   delete env.MAILER;env.LOCAL_AUTH='1';env.LOCAL_EMAIL_TEST='1';
   assert.equal((await c.call('/api/auth/send-verification',{})).status,503,'test transport cannot run on HTTPS production origin');
   assert.equal((await c.call('/api/auth/forgot-password',{email:'absent@example.mn'})).status,503);
