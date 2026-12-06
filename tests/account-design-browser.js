@@ -33,7 +33,7 @@ try{
   await page.goBack();await page.locator('.auth-choices').waitFor();await page.goForward();await page.locator('[name=passwordConfirmation]').waitFor();
  });
  await check('Password toggle and confirmation prevent invalid registration',async()=>{
-  await page.getByLabel('Овог, нэр',{exact:true}).fill('Туршилтын хэрэглэгч');await page.getByLabel('Утасны дугаар',{exact:true}).fill('99112233');
+  await page.getByLabel('Овог',{exact:true}).fill('Туршилтын');await page.getByLabel('Нэр',{exact:true}).fill('хэрэглэгч');await page.getByLabel('Утасны дугаар',{exact:true}).fill('99112233');
   await page.getByLabel('Шинэ нууц үг',{exact:true}).fill('Local validation password!');await page.getByLabel('Нууц үг давтах',{exact:true}).fill('A different password!');
   let registrations=0;const count=request=>{if(request.url().endsWith('/api/auth/register'))registrations++};page.on('request',count);
   await page.locator('.auth-form button[type=submit]').click();assert.equal(registrations,0);

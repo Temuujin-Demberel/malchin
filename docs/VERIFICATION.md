@@ -1,5 +1,13 @@
 # Verification
 
+## Separate surname and given name — 6 December 2026
+
+Branch `codex/separate-account-names`, same application checkout, Node/Edge and isolated local D1 as below. Applied only new migration 0009 locally; 0001–0008 remain unchanged. Both signup types and seller onboarding now have separate required fields, separate persisted values and correct autofill names. Existing combined names remain unchanged with null components; no inferred split.
+
+Fresh results: **50/50 unit/integration tests passed**, including blank/missing/overlong name rejection, both components returned by the account API, application persistence and legacy-row preservation. Build/architecture checks passed. Auth browser signup/verification/onboarding/reset passed with name-prefill and persisted-application assertions; account-design **8/8**, main browser **9/9**, marketplace **6/6** groups passed. Desktop seller signup and mobile customer signup screenshots were visually inspected; responsive assertions cover 320–1440px. `git diff --check` passed.
+
+Historical backup rehearsal through 0002–0009 preserved all four products/four sellers, with integrity ok and zero foreign-key violations. Local Wrangler initially hit sandbox networking restrictions; the local-only retry succeeded. The new migration test initially compared SQLite's null-prototype row to a plain object; normalizing the assertion fixed the test, and the full suite passed afterward. No live SMS, remote database operation, push or deployment occurred. Production needs approval to apply pending migrations through 0009 and deploy; existing SMS/provider launch requirements remain.
+
 ## Unified phone authentication — 5 December 2026
 
 Local work in `D:/repos/malchin-website-source/malchin-figma-code`, branch `codex/account-design`, Node 24.12.0, Microsoft Edge through Playwright. Tests used Vite `http://127.0.0.1:5173` and the real local Worker on 8787 with isolated D1 `.wrangler/implementation-test-design`. Migration 0008 was applied only to that local database; original migrations 0001–0007 are unchanged.

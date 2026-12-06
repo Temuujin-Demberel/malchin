@@ -91,7 +91,7 @@ export function accountPage(target,api,route){
   const register=action==='register',forgot=action==='forgot-password';
   const heading=register?(seller?'Малчны бүртгэл':'Хэрэглэгчийн бүртгэл'):forgot?'Нууц үг сэргээх':'Нэвтрэх';
   const form=el('form',{class:'registration-form auth-form'});
-  if(register)form.append(field('Овог, нэр','name',{autocomplete:'name',minlength:2,maxlength:100}));
+  if(register)form.append(field('Овог','lastName',{autocomplete:'family-name',maxlength:49}),field('Нэр','firstName',{autocomplete:'given-name',maxlength:49}));
   form.append(field('Утасны дугаар','phone',{symbol:'user',type:'tel',autocomplete:'tel',inputmode:'tel',pattern:'(?:[+]976)?[0-9]{8}',minlength:8,maxlength:12,placeholder:'+976 8 оронтой дугаар'}));
   if(!forgot)passwordFields(form,register);
   if(!register&&!forgot)form.append(el('button',{type:'button',class:'auth-forgot',text:'Нууц үг мартсан',onclick:()=>navigate('forgot')}));

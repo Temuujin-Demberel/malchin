@@ -85,7 +85,7 @@ test('Legacy email accounts retain salted credentials, secure login, verificatio
 });
 test('CSRF, strict JSON, duplicate phone, public admin escalation and login throttling',async()=>{
  const {db,env}=database(),c=client(env);try{
-  const data={name:'Бат',phone:'99112233',password};
+  const data={lastName:'Дорж',firstName:'Бат',phone:'99112233',password};
   assert.equal((await c.call('/api/auth/register',data,'POST',{Origin:'https://evil.test'})).status,403);
   assert.equal((await c.call('/api/auth/register',{...data,role:'admin'})).status,400);
   assert.equal((await c.call('/api/auth/register',data)).status,201);
@@ -112,7 +112,7 @@ test('Reset is email-bound, expiring, single use and revokes all sessions',async
 test('Seller application requires verified account and an administrator approval; samples remain unowned',async()=>{
  const {db,env}=database(),c=client(env),admin=client(env);try{
   await seedLegacyAccount(c,db,{name:'Малчин',email:'seller@example.mn',password});db.exec('UPDATE users SET email_verified=1');
-  const r=await c.call('/api/seller-applications',{name:'Малчин',phone:'99112233',province:'Архангай',district:'Цэнхэр',category:'cow'});assert.equal(r.status,201);assert.equal(r.data.application.status,'pending');assert.equal(db.prepare('SELECT count(*) AS n FROM seller_memberships').get().n,0);
+  const r=await c.call('/api/seller-applications',{lastName:'Дорж',firstName:'Малчин',phone:'99112233',province:'Архангай',district:'Цэнхэр',category:'cow'});assert.equal(r.status,201);assert.equal(r.data.application.status,'pending');assert.equal(db.prepare('SELECT count(*) AS n FROM seller_memberships').get().n,0);
   const path='/api/admin/seller-applications/'+r.data.application.id;
   assert.equal((await c.call(path,{decision:'approved'},'PATCH')).status,403);
   await seedLegacyAccount(admin,db,{name:'Админ',email:'admin@example.mn',password});db.exec("UPDATE users SET role='admin',email_verified=1 WHERE email='admin@example.mn'");

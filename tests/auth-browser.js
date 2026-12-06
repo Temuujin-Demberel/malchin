@@ -11,7 +11,7 @@ try{
  const sellerPhone=phone();
  await page.goto(base+'/#/account',{waitUntil:'networkidle'});await page.getByRole('button',{name:'Бүртгэл үүсгэх',exact:true}).click();
  await page.getByRole('button',{name:/Малчин \(Борлуулагч\)/}).click();assert.equal(await page.locator('input[name=email]').count(),0);
- for(const [key,value] of Object.entries({name:'Өлзийбаяр',phone:sellerPhone,password,passwordConfirmation:password}))await page.locator(`[name=${key}]`).fill(value);
+ for(const [key,value] of Object.entries({lastName:'Бат-Эрдэнэ',firstName:'Өлзийбаяр',phone:sellerPhone,password,passwordConfirmation:password}))await page.locator(`[name=${key}]`).fill(value);
  await page.getByRole('button',{name:'Бүртгэл үүсгэх',exact:true}).click();await page.getByText('Утас баталгаажаагүй',{exact:true}).waitFor();
  assert.ok(page.url().endsWith('#/account?view=onboarding'));
  const cookie=(await page.context().cookies()).find(c=>c.name==='malchin_local');assert.ok(cookie.httpOnly);assert.equal(cookie.sameSite,'Lax');
@@ -24,6 +24,8 @@ try{
  await page.getByLabel('SMS код',{exact:true}).fill(code);await page.getByRole('button',{name:'Утас баталгаажуулах',exact:true}).click();await page.locator('[name=province]').waitFor();
  assert.ok(page.url().endsWith('#/account?view=onboarding'));assert.equal(await page.locator('[name=phone]').inputValue(),sellerPhone);assert.equal(await page.locator('[name=phone]').getAttribute('readonly'),'');
  const seller=(await (await page.request.get(base+'/api/auth/me')).json()).user;assert.equal(seller.phoneVerified,true);assert.equal(seller.email,null);assert.equal(seller.role,'customer');
+ assert.equal(seller.lastName,'Бат-Эрдэнэ');assert.equal(seller.firstName,'Өлзийбаяр');
+ assert.equal(await page.getByLabel('Овог',{exact:true}).inputValue(),'Бат-Эрдэнэ');assert.equal(await page.getByLabel('Нэр',{exact:true}).inputValue(),'Өлзийбаяр');
  await page.screenshot({path:'test-results/auth/seller-form-390.png',fullPage:true});await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'test-results/auth/seller-form-1440.png',fullPage:true});await page.setViewportSize({width:390,height:844});
  // The account Back link must not immediately bounce into onboarding again.
  await page.getByRole('link',{name:'← Миний бүртгэл',exact:true}).click();await page.getByText('Утас баталгаажсан',{exact:true}).waitFor();assert.ok(page.url().endsWith('#/account'));
@@ -31,6 +33,7 @@ try{
  for(const [key,value] of Object.entries({province:'Архангай',district:'Цэнхэр'}))await page.locator(`[name=${key}]`).fill(value);
  await page.getByRole('button',{name:'Хүсэлт илгээх',exact:true}).click();await page.getByText('Хүсэлт хүлээн авлаа',{exact:true}).waitFor();
  await page.reload({waitUntil:'networkidle'});await page.getByText('Хүсэлт хүлээн авлаа',{exact:true}).waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ const application=(await (await page.request.get(base+'/api/seller-applications/me')).json()).application;assert.equal(application.last_name,'Бат-Эрдэнэ');assert.equal(application.first_name,'Өлзийбаяр');
  await page.screenshot({path:'test-results/auth/seller-pending-390.png',fullPage:true});assert.equal(await page.evaluate(number=>JSON.stringify(localStorage).includes(number),sellerPhone),false);
  await page.goto(base+'/#/account');await page.getByRole('button',{name:'Гарах',exact:true}).click();await page.locator('input[name=phone]').waitFor();assert.equal((await page.request.get(base+'/api/seller-applications/me')).status(),401);
  await page.getByRole('button',{name:'Нууц үг мартсан',exact:true}).click();await page.getByLabel('Утасны дугаар',{exact:true}).fill(sellerPhone);await page.getByRole('button',{name:'SMS код авах',exact:true}).click();
@@ -39,7 +42,7 @@ try{
  await page.getByRole('button',{name:'Нууц үг шинэчлэх',exact:true}).click();await page.locator('[name=phone]').fill(sellerPhone);await page.locator('[name=password]').fill('Updated local password!');await page.getByRole('button',{name:'Нэвтрэх',exact:true}).click();await page.getByText('Утас баталгаажсан',{exact:true}).waitFor();
  assert.ok(routes.every(hash=>!hash.startsWith('#/sell')),'Seller registration never navigates to a separate seller route');
  await page.getByRole('button',{name:'Гарах',exact:true}).click();await page.locator('.auth-switch button').click();await page.getByRole('button',{name:/Хэрэглэгч \(Худалдан авагч\)/}).click();
- const customerPhone=phone();for(const [key,value] of Object.entries({name:'Хэрэглэгч',phone:customerPhone,password,passwordConfirmation:password}))await page.locator(`[name=${key}]`).fill(value);
+ const customerPhone=phone();for(const [key,value] of Object.entries({lastName:'Дорж',firstName:'Хэрэглэгч',phone:customerPhone,password,passwordConfirmation:password}))await page.locator(`[name=${key}]`).fill(value);
  await page.getByRole('button',{name:'Бүртгэл үүсгэх',exact:true}).click();await page.getByText('Утас баталгаажаагүй',{exact:true}).waitFor();
  await page.getByRole('button',{name:'SMS код авах',exact:true}).click();await page.getByLabel('SMS код',{exact:true}).fill(await page.getByTestId('local-sms-code').textContent());await page.getByRole('button',{name:'Утас баталгаажуулах',exact:true}).click();await page.getByText('Утас баталгаажсан',{exact:true}).waitFor();
  const customer=(await (await page.request.get(base+'/api/auth/me')).json()).user;assert.equal(customer.phone,'+976'+customerPhone);assert.equal(customer.email,null);assert.equal(customer.role,'customer');assert.equal(await page.locator('.seller-onboarding').count(),0);

@@ -1,5 +1,7 @@
 # Phone accounts and unified entry — 5 December 2026
 
+**December 6 update:** signup and seller onboarding have separate required `Овог`/`Нэр` fields, persisted through additive migration **0009**. Include pending migrations through 0009 in the approval-gated release below. Existing combined names are preserved and are not automatically split. New API payloads use `lastName` and `firstName` instead of `name`. Phone/password authentication and SMS requirements remain unchanged.
+
 This supersedes the earlier email-signup and separate seller-registration instructions. New customer and seller accounts use a Mongolian phone number and password; neither registration form nor the registration API accepts email. All account steps live under `#/account`. `#/sell` only redirects to the account-type choice. Malchin JS, module boundaries, the Worker and D1 remain in place.
 
 ## User flow

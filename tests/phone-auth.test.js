@@ -15,25 +15,29 @@ function fixture(){
  }}};
  return {...f,sms,client,code:()=>sms.at(-1).text.match(/code: ([0-9]{6})/)[1]};
 }
-async function register(c,phone='99112233'){const r=await c.call('/api/auth/register',{name:'Утасны бүртгэл',phone,password});assert.equal(r.status,201);return r.data.user}
+async function register(c,phone='99112233'){const r=await c.call('/api/auth/register',{lastName:'Утасны',firstName:'бүртгэл',phone,password});assert.equal(r.status,201);return r.data.user}
 
 test('Phone registration normalizes identifiers, persists no invented email, and enforces verification',async()=>{
  const f=fixture(),c=f.client();try{
   const user=await register(c);assert.equal(user.phone,'+97699112233');assert.equal(user.email,null);assert.equal(user.verified,false);
+  assert.equal(user.lastName,'Утасны');assert.equal(user.firstName,'бүртгэл');
+  for(const invalid of [{firstName:'Бат'},{lastName:'Дорж'},{lastName:' ',firstName:'Бат'},{lastName:'Дорж',firstName:'x'.repeat(50)}])assert.equal((await c.call('/api/auth/register',{...invalid,phone:'88112233',password})).status,400);
+  assert.equal((await c.call('/api/auth/me')).data.user.firstName,'бүртгэл');
   const row=f.db.prepare('SELECT * FROM users WHERE id=?').get(user.id);assert.notEqual(row.password_hash,password);assert.equal(row.phone_verified,0);
-  assert.equal((await c.call('/api/auth/register',{name:'Duplicate',phone:'+97699112233',password})).status,409);
-  assert.equal((await c.call('/api/auth/register',{name:'Invalid',phone:'+15555555555',password})).status,400);
-  assert.equal((await c.call('/api/auth/register',{name:'Invalid',phone:'88112233',password,role:'admin'})).status,400);
-  assert.equal((await c.call('/api/auth/register',{name:'Invalid',phone:'88112233',email:'both@example.mn',password})).status,400);
+  assert.equal((await c.call('/api/auth/register',{lastName:'Test',firstName:'Duplicate',phone:'+97699112233',password})).status,409);
+  assert.equal((await c.call('/api/auth/register',{lastName:'Test',firstName:'Invalid',phone:'+15555555555',password})).status,400);
+  assert.equal((await c.call('/api/auth/register',{lastName:'Test',firstName:'Invalid',phone:'88112233',password,role:'admin'})).status,400);
+  assert.equal((await c.call('/api/auth/register',{lastName:'Test',firstName:'Invalid',phone:'88112233',email:'both@example.mn',password})).status,400);
   assert.equal((await c.call('/api/auth/register',{name:'No email signup',email:'only@example.mn',password})).status,400);
   assert.equal((await c.call('/api/seller-applications/me')).status,403);assert.equal((await c.call('/api/orders/me')).status,403);
   const sent=await c.call('/api/auth/send-phone-verification',{});assert.equal(sent.status,200);assert.equal(sent.data.testSMS,undefined);
   const challenge=f.db.prepare('SELECT * FROM phone_challenges').get();assert.notEqual(challenge.code_hash,f.code());assert.equal(challenge.code_hash.length,64);
   assert.equal((await c.call('/api/auth/verify-phone',{challengeId:sent.data.challengeId,code:f.code()})).status,200);
   assert.equal((await c.call('/api/auth/me')).data.user.verified,true);assert.equal(f.db.prepare('SELECT count(*) n FROM sessions').get().n,1);
-  const application={name:'Утасны бүртгэл',phone:'88112233',province:'Архангай',district:'Цэнхэр',category:'cow'};
+  const application={lastName:'Утасны',firstName:'бүртгэл',phone:'88112233',province:'Архангай',district:'Цэнхэр',category:'cow'};
   assert.equal((await c.call('/api/seller-applications',application)).status,400);
   assert.equal((await c.call('/api/seller-applications',{...application,phone:'99112233'})).status,201);
+  const saved=(await c.call('/api/seller-applications/me')).data.application;assert.equal(saved.first_name,'бүртгэл');assert.equal(saved.last_name,'Утасны');
   assert.equal((await c.call('/api/seller/listings')).status,403,'Phone verification never grants seller privileges');
  }finally{f.db.close()}
 });
@@ -137,4 +141,18 @@ test('Administrator bootstrap accepts only a verified phone and revokes sessions
   await c.call('/api/auth/forgot-password',{phone:'99112233'});assert.equal(f.db.prepare('SELECT count(*) n FROM phone_challenges').get().n,1);
   assert.equal(f.db.prepare(bootstrapSQL(user.id)).all().length,1);assert.equal(f.db.prepare('SELECT count(*) n FROM phone_challenges').get().n,0);assert.equal((await c.call('/api/auth/me')).data.user,null);
  }finally{f.db.close()}
+});
+
+
+test('0009 preserves existing unsplit names without guessing name components',()=>{
+ const db=new DatabaseSync(':memory:');try{
+  const files=fs.readdirSync(new URL('../migrations/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort();
+  for(const file of files.slice(0,8))db.exec(fs.readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+  db.exec("INSERT INTO users(id,login_identifier,name,password_hash) VALUES('legacy','+97699112233','Existing multi part name','hash'); INSERT INTO seller_applications(id,user_id,name,phone,province,district,category) VALUES('app','legacy','Keep this display name','99112233','Province','District','cow')");
+  const before=db.prepare('SELECT * FROM users').get(),app=db.prepare('SELECT * FROM seller_applications').get();
+  db.exec(fs.readFileSync(new URL('../migrations/0009_separate_names.sql',import.meta.url),'utf8'));
+  assert.deepEqual({...db.prepare('SELECT * FROM users').get()},{...before,first_name:null,last_name:null});
+  assert.deepEqual({...db.prepare('SELECT * FROM seller_applications').get()},{...app,first_name:null,last_name:null});
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+ }finally{db.close()}
 });

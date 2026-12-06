@@ -4,7 +4,7 @@ import {localAuth,emailAvailable,sendEmail} from '../../../shared/server/email.j
 import {randomToken,tokenHash,hashPassword,verifyPassword} from './crypto.js';
 import {phoneNumber,sendChallenge,consumeChallenge} from './phone.js';
 const now=()=>Math.floor(Date.now()/1000), lifetime=7*24*3600;
-const publicUser=u=>({id:u.id,email:u.email,phone:u.phone,name:u.name,role:u.role,emailVerified:!!u.email_verified,phoneVerified:!!u.phone_verified,verified:u.phone?!!u.phone_verified:!!u.email_verified});
+const publicUser=u=>({id:u.id,email:u.email,phone:u.phone,name:u.name,firstName:u.first_name,lastName:u.last_name,role:u.role,emailVerified:!!u.email_verified,phoneVerified:!!u.phone_verified,verified:u.phone?!!u.phone_verified:!!u.email_verified});
 const cookieName=env=>localAuth(env)?'malchin_local':'__Host-malchin';
 function cookie(env,token,age=lifetime){return `${cookieName(env)}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${localAuth(env)?'':'; Secure'}`}
 function requestToken(request,env){return request.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(cookieName(env)+'='))?.split('=')[1]||''}
@@ -17,7 +17,7 @@ export function checkOrigin(request,env){
 }
 export async function currentUser(request,env){
  const token=requestToken(request,env);if(!/^[a-f0-9]{64}$/.test(token))return null;
- const user=await env.DB.prepare('SELECT u.id,u.email,u.phone,u.name,u.role,u.email_verified,u.phone_verified FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>?').bind(await tokenHash(token),now()).first();
+ const user=await env.DB.prepare('SELECT u.id,u.email,u.phone,u.name,u.first_name,u.last_name,u.role,u.email_verified,u.phone_verified FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>?').bind(await tokenHash(token),now()).first();
  return user?publicUser(user):null;
 }
 export async function requireUser(request,env,{admin=false,verified=false}={}){
@@ -54,11 +54,11 @@ export async function authAPI(request,env){
  if(request.method!=='POST')return json({error:'method_not_allowed'},405);
  checkOrigin(request,env);
  if(path==='/api/auth/register'){
-  const data=await body(request,['phone','password','name']);
-  const address=phoneNumber(data.phone),name=string(data.name,2,100),pass=password(data.password);
+  const data=await body(request,['phone','password','firstName','lastName']);
+  const address=phoneNumber(data.phone),firstName=string(data.firstName,1,49),lastName=string(data.lastName,1,49),name=lastName+' '+firstName,pass=password(data.password);
   await limit(request,env,'register',address);
   const encoded=await hashPassword(pass),id=crypto.randomUUID();
-  const inserted=await env.DB.prepare('INSERT INTO users(id,login_identifier,name,password_hash) VALUES(?,?,?,?) ON CONFLICT(login_identifier) DO NOTHING RETURNING *').bind(id,address,name,encoded).first();
+  const inserted=await env.DB.prepare('INSERT INTO users(id,login_identifier,name,first_name,last_name,password_hash) VALUES(?,?,?,?,?,?) ON CONFLICT(login_identifier) DO NOTHING RETURNING *').bind(id,address,name,firstName,lastName,encoded).first();
   if(!inserted)fail(409,'registration_unavailable');
   return json({user:publicUser(inserted),verificationRequired:true},201,{'Set-Cookie':await session(request,env,inserted)});
  }

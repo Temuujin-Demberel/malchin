@@ -1,5 +1,11 @@
 # Marketplace implementation — 2026-12-03
 
+## Separate name fields — 6 December 2026
+
+Customer and seller signup now require separate `Овог` (`lastName`, family-name autofill) and `Нэр` (`firstName`, given-name autofill) inputs. Both are validated and stored separately in D1, and prefilled separately in seller onboarding. Applications retain their own name snapshot, including when a rejected application is edited. Display names remain composed in surname/given-name order for existing account, seller and administration views.
+
+Additive migration `0009_separate_names.sql` adds nullable name components to users and applications. Existing combined display names are preserved without guessing a split; legacy users enter the two components when applying. New registration and application writes require both components (1–49 trimmed characters each). Existing migrations are unchanged. Deploy this code with migration 0009 after approval; this change was applied only locally.
+
 ## Unified phone signup — 5 December 2026
 
 This supersedes the December 4 account-route and email-signup descriptions below. Customer/seller choice, phone/password registration, SMS verification, recovery and embedded seller location onboarding are all under `#/account`. Legacy `#/sell` redirects to the unified choice. Header, homepage and footer links enter that flow. New signup accepts no email; existing email accounts are preserved for compatibility.

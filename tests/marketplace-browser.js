@@ -13,7 +13,7 @@ async function account(label){
  const context=await browser.newContext(),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  const phone=String(randomInt(90000000,99999999)),password='Local marketplace password!';
  async function call(path,data,method=data?'POST':'GET',headers={}){const response=await context.request.fetch(base+path,{method,headers:{Origin:base,...headers},...(data?{data}:{})});return {status:response.status(),data:await response.json()}}
- const registered=await call('/api/auth/register',{name:label,phone,password});assert.equal(registered.status,201);
+ const registered=await call('/api/auth/register',{lastName:"Test",firstName:label,phone,password});assert.equal(registered.status,201);
  const sms=(await call('/api/auth/send-phone-verification',{})).data;assert.ok(sms.testSMS);
  assert.equal((await call('/api/auth/verify-phone',{challengeId:sms.challengeId,code:sms.testSMS.code})).status,200);
  return {page,call,id:registered.data.user.id,phone,login:()=>call('/api/auth/login',{phone,password})};
@@ -27,7 +27,7 @@ try{
  await seller.page.getByRole('button',{name:'Хүсэлт илгээх'}).click();await seller.page.getByText('Хүсэлт хүлээн авлаа',{exact:true}).waitFor();
  assert.equal((await seller.call('/api/seller/listings')).status,403);
  await admin.page.goto(base+'/#/admin',{waitUntil:'networkidle'});
- const application=admin.page.locator('article').filter({has:admin.page.getByRole('heading',{name:'Seller',exact:true})}).filter({has:admin.page.getByRole('button',{name:'Зөвшөөрөх',exact:true})});const approved=admin.page.waitForResponse(r=>r.url().includes('/api/admin/seller-applications/')&&r.request().method()==='PATCH');await application.getByRole('button',{name:'Зөвшөөрөх',exact:true}).click();assert.equal((await approved).status(),200);await seller.page.reload({waitUntil:'networkidle'});await seller.page.getByText('Малчны эрх нээгдсэн',{exact:true}).waitFor();await layouts(admin.page,'admin');
+ const application=admin.page.locator('article').filter({has:admin.page.getByRole('heading',{name:'Test Seller',exact:true})}).filter({has:admin.page.getByRole('button',{name:'Зөвшөөрөх',exact:true})});const approved=admin.page.waitForResponse(r=>r.url().includes('/api/admin/seller-applications/')&&r.request().method()==='PATCH');await application.getByRole('button',{name:'Зөвшөөрөх',exact:true}).click();assert.equal((await approved).status(),200);await seller.page.reload({waitUntil:'networkidle'});await seller.page.getByText('Малчны эрх нээгдсэн',{exact:true}).waitFor();await layouts(admin.page,'admin');
  await seller.page.goto(base+'/#/seller/listings',{waitUntil:'networkidle'});await seller.page.getByRole('button',{name:'Шинэ зар',exact:true}).click();
  const title='Local market '+crypto.randomUUID();
  for(const [name,value] of Object.entries({title,weightKg:'250',ageMonths:'36',locality:'Төв, Сум',stockUnits:'2',whole:'1000001',half:'550001',deliveryFee:'15000'}))await seller.page.locator(`[name=${name}]`).fill(value);

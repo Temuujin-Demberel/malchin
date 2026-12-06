@@ -1,5 +1,7 @@
 # Controlled pre-launch on the existing malchin.store deployment
 
+**December 6 update:** the reviewed account code now also requires additive migration **0009** for separate surname/given-name fields. Apply pending migrations through 0009 when following the approved release procedure; the 0008 references below describe the preceding phone-auth release. No remote migration was performed.
+
 **December 5 account update:** new accounts use phone/password and SMS, with customer/seller choice and onboarding inside `#/account`. [PHONE_AUTH.md](PHONE_AUTH.md) adds migration 0008, SMS configuration, compatibility limits and real carrier-delivery acceptance. The live deployment/Git/database evidence below is from **December 3**, not a fresh inspection. Recheck it before any approved release.
 
 Current release path, updated **3 December 2026**: use the existing Worker and D1 at `malchin.store`, restrict access to invited testers, deploy the reviewed marketplace implementation after approval, and test it online. **A separate staging Worker/database/domain is not required.** The owner confirms the site is deployed but not officially launched and has no active customers.

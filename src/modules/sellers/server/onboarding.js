@@ -10,12 +10,13 @@ export async function onboardingAPI(request,env){
  if(path==='/api/seller-applications/me'&&request.method==='GET')return json({application:await db.prepare('SELECT * FROM seller_applications WHERE user_id=?').bind(user.id).first(),seller:await sellerForUser(db,user)});
  if(path==='/api/admin/seller-applications'&&request.method==='GET'){const cursor=pageCursor(request);return json(pageResult('applications',(await db.prepare('SELECT * FROM seller_applications ORDER BY created_at DESC,id DESC LIMIT 101 OFFSET ?').bind(cursor).all()).results,cursor))}
  if(path==='/api/seller-applications'&&request.method==='POST'){
-  const data=await body(request,['name','phone','province','district','category']);
-  const values=[crypto.randomUUID(),user.id,string(data.name,2,100),string(data.phone,8,8),string(data.province,2,100),string(data.district,2,100),choice(data.category,categories)];
+  const data=await body(request,['firstName','lastName','phone','province','district','category']);
+  const firstName=string(data.firstName,1,49),lastName=string(data.lastName,1,49);
+  const values=[crypto.randomUUID(),user.id,lastName+' '+firstName,string(data.phone,8,8),string(data.province,2,100),string(data.district,2,100),choice(data.category,categories),firstName,lastName];
   if(!/^\d{8}$/.test(values[3]))fail(400,'invalid_fields');
   if(user.phone&&values[3]!==user.phone.slice(4))fail(400,'invalid_phone');
-  const row=await db.prepare(`INSERT INTO seller_applications(id,user_id,name,phone,province,district,category) VALUES(?,?,?,?,?,?,?)
-   ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,phone=excluded.phone,province=excluded.province,district=excluded.district,category=excluded.category,status='pending',review_note='',reviewed_by=NULL WHERE seller_applications.status='rejected' RETURNING *`).bind(...values).first();
+  const row=await db.prepare(`INSERT INTO seller_applications(id,user_id,name,phone,province,district,category,first_name,last_name) VALUES(?,?,?,?,?,?,?,?,?)
+   ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,first_name=excluded.first_name,last_name=excluded.last_name,phone=excluded.phone,province=excluded.province,district=excluded.district,category=excluded.category,status='pending',review_note='',reviewed_by=NULL WHERE seller_applications.status='rejected' RETURNING *`).bind(...values).first();
   if(!row)fail(409,'application_exists');return json({application:row},201);
  }
  const match=path.match(/^\/api\/admin\/seller-applications\/([a-f0-9-]+)$/);
