@@ -1,5 +1,13 @@
 # Verification
 
+## Local login investigation — 7 December 2026
+
+Both existing requested test accounts returned login HTTP 200 and passed real Edge login/reload checks at `http://127.0.0.1:5173`. The reported earlier failure was not reproduced at that address. A duplicate Vite process listened on 5174; requests from 5174 or localhost:5173 were independently confirmed to fail with 403 `invalid_origin`, previously displayed as the generic unavailable message. The running Worker used the intended test database and origin.
+
+Added `dev:api:test` for reproducible local test-account setup, Vite `strictPort`, and explicit development errors for origin/configuration/database failures. A second `npm run dev` now exits with the expected occupied-5173 error. No authentication origin allowlist was broadened. See [LOCAL_TESTING.md](LOCAL_TESTING.md).
+
+Fresh checks: **50/50 unit/integration tests**, build/architecture, and **8/8 account browser groups passed**, including the mapped origin error with retained input and duplicate-submit protection. `npm run test:browser` passed its landing comparison but then timed out at `cards(4)`: the local API correctly returned five products (IDs 1,2,3,4,7), including the requested test listing. This sample-fixture limitation remains; the listing was not removed or hidden to satisfy the old test. No production operation, password reset or deployment occurred.
+
 ## Separate surname and given name — 6 December 2026
 
 Branch `codex/separate-account-names`, same application checkout, Node/Edge and isolated local D1 as below. Applied only new migration 0009 locally; 0001–0008 remain unchanged. Both signup types and seller onboarding now have separate required fields, separate persisted values and correct autofill names. Existing combined names remain unchanged with null components; no inferred split.

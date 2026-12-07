@@ -16,6 +16,7 @@
     "deploy": "npm run build && npm run deploy:worker",
     "deploy:check": "npm run build && wrangler deploy --dry-run",
     "dev:api": "wrangler dev --port 8787",
+    "dev:api:test": "wrangler dev --port 8787 --persist-to .wrangler/implementation-test-design --var AUTH_ORIGIN:http://127.0.0.1:5173 --var LOCAL_AUTH:1 --var LOCAL_SMS_TEST:1 --var LOCAL_EMAIL_TEST:1",
     "db:migrate:local": "wrangler d1 migrations apply malchin-catalog --local",
     "db:migrate:remote": "wrangler d1 migrations apply malchin-catalog --remote",
     "deploy:worker": "npm run db:migrate:remote && wrangler deploy",
