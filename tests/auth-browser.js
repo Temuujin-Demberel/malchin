@@ -46,6 +46,6 @@ try{
  await page.getByRole('button',{name:'Бүртгэл үүсгэх',exact:true}).click();await page.getByText('Утас баталгаажаагүй',{exact:true}).waitFor();
  await page.getByRole('button',{name:'SMS код авах',exact:true}).click();await page.getByLabel('SMS код',{exact:true}).fill(await page.getByTestId('local-sms-code').textContent());await page.getByRole('button',{name:'Утас баталгаажуулах',exact:true}).click();await page.getByText('Утас баталгаажсан',{exact:true}).waitFor();
  const customer=(await (await page.request.get(base+'/api/auth/me')).json()).user;assert.equal(customer.phone,'+976'+customerPhone);assert.equal(customer.email,null);assert.equal(customer.role,'customer');assert.equal(await page.locator('.seller-onboarding').count(),0);
- await page.reload({waitUntil:'networkidle'});await page.getByText('+976'+customerPhone,{exact:true}).waitFor();await page.getByRole('link',{name:'Миний захиалга',exact:true}).first().click();await page.getByRole('heading',{name:'Илгээсэн захиалгууд',exact:true}).waitFor();
+ await page.reload({waitUntil:'networkidle'});await page.getByText('+976'+customerPhone,{exact:true}).waitFor();await page.getByRole('link',{name:'Миний захиалга',exact:true}).first().click();await page.getByRole('heading',{name:'Миний захиалга',exact:true}).waitFor();await page.locator('.remote-orders .workspace-empty').waitFor();
  assert.deepEqual(errors,[]);console.log('PASS unified phone-only customer/seller signup, SMS verification, cookie, persistence, onboarding, reset, logout and customer orders');
 }finally{await browser.close()}

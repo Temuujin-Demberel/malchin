@@ -1,5 +1,18 @@
 # Marketplace implementation — 2026-12-03
 
+## Account and marketplace workspace — 8 December 2026
+
+Implemented locally in `malchin-figma-code` on `codex/marketplace-workspace`.
+
+- The header reflects the authenticated account. Approved sellers see their listings and incoming orders; customer purchase history remains available in the workspace. Login/signup and SMS verification keep the countryside scene. Verified accounts use a responsive dashboard.
+- An approved seller opening `#/account?view=onboarding` goes directly to `#/seller/listings`. Pending/rejected applications retain their status and recovery path. The approved screen no longer prints internal review notes such as the local fixture marker.
+- Account, listing and order pages share navigation, sans-serif headings, compact actions, status badges and mobile layouts. Listing summaries use actual server data. Images remain explicitly representative; this does not implement uploads or R2.
+- Listing editing groups product details, price/stock, fulfillment and publication. Dairy hides/disables livestock fields; unavailable delivery hides/disables its fee and saves zero. Server validation, membership/ownership and optimistic version checks remain authoritative.
+- `#/orders` shows submitted requests; `#/orders?tab=drafts` shows browser-local drafts. Creating a draft opens that tab directly. Drafts do not submit requests or reserve stock. Fulfillment buttons describe the action, with clear order status, receiver, delivery and unpaid information.
+- `/api/auth/me` adds `canSell`, composed by the Worker from verified Auth identity and Sellers membership. Browser navigation grants no permissions. A regression verifies loss of verification or membership removes this capability and seller access.
+
+No migrations, deployment bindings or production records changed. No push, merge or deployment was performed. [VERIFICATION.md](VERIFICATION.md) records executed checks and remaining limitations.
+
 ## Separate name fields — 6 December 2026
 
 Customer and seller signup now require separate `Овог` (`lastName`, family-name autofill) and `Нэр` (`firstName`, given-name autofill) inputs. Both are validated and stored separately in D1, and prefilled separately in seller onboarding. Applications retain their own name snapshot, including when a rejected application is edited. Display names remain composed in surname/given-name order for existing account, seller and administration views.

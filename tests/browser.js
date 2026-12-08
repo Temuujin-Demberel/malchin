@@ -83,7 +83,7 @@ try{
   await page.locator('mc-product-card .favorite').click();await cards(0);
  });
  await check('Product to local order draft, persistence, deletion and empty state',async()=>{
-  await go('/orders');assert.equal(await page.locator('.empty-state').isVisible(),true);
+  await go('/orders?tab=drafts');assert.equal(await page.locator('.empty-state').isVisible(),true);
   await go('/products/4');await page.selectOption('select[name=delivery]','delivery');await page.locator('.detail-summary .btn-primary').click();
   await page.locator('.order-row').waitFor();assert.match(await page.locator('.order-row').textContent(),/Хүргэлтээр авах/);
   await page.reload({waitUntil:'networkidle'});assert.equal(await page.locator('.order-row').count(),1);
@@ -106,7 +106,7 @@ try{
    if(width===390||width===1440)await page.screenshot({path:`test-results/${route.slice(1).replaceAll('/','-')}-${width}.png`,fullPage:true});
   }
   await page.setViewportSize({width:390,height:844});await go('/products');await page.locator('#page-header .mobile-menu').click();
-  assert.equal(await page.locator('#page-header .mobile-menu').getAttribute('aria-expanded'),'true');await page.locator('#page-header a[href="#/orders"]').click();await page.locator('.order-list').waitFor();
+  assert.equal(await page.locator('#page-header .mobile-menu').getAttribute('aria-expanded'),'true');await page.locator('#page-header a[href="#/orders"]').click();await page.locator('.remote-orders').waitFor();
   assert.equal(await page.locator('#page-header .mobile-menu').getAttribute('aria-expanded'),'false');
  });
  await go('/products');const latency=await page.evaluate(async()=>{const input=document.querySelector('mc-search').shadowRoot.querySelector('input'),start=performance.now();input.value='аар';input.dispatchEvent(new InputEvent('input',{bubbles:true}));await new Promise(requestAnimationFrame);return {milliseconds:performance.now()-start,count:document.querySelectorAll('mc-product-card').length}});assert.equal(latency.count,1);assert.ok(latency.milliseconds<200);

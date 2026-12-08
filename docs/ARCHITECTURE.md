@@ -35,6 +35,8 @@ flowchart TB
 
 Saved items and drafts remain browser-local. Accounts, approved seller membership, owned listings and submitted unpaid order requests are now persisted in D1. Payments and external courier booking are not implemented. See [implementation and release requirements](IMPLEMENTATION.md).
 
+The Worker composes `GET /api/auth/me` from Auth's `currentUser` and Sellers' `sellerForUser` public contracts, adding a verified membership-derived `canSell` flag. This avoids a cyclic Auth → Sellers import and does not replace authorization on protected endpoints. The browser composition root consumes Auth's `getAccount`, injects Sellers' `getSellerAccount` into the account dashboard, and owns role-aware shell navigation in `src/app/workspace-nav.js`. Shared workspace helpers contain presentation only. Submitted orders and local drafts are separate tabs owned by Orders.
+
 ## Layout
 
 ```text

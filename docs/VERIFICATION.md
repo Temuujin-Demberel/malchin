@@ -1,5 +1,27 @@
 # Verification
 
+## Signed-in marketplace workspace — 8 December 2026
+
+Working directory: `D:/repos/malchin-website-source/malchin-figma-code`; branch `codex/marketplace-workspace`. Node 24.12.0, local Worker on 8787, Vite `http://127.0.0.1:5173`, Microsoft Edge via Playwright. Changes and tests resumed after the usage-limit interruption. No remote migration, push, merge, DNS change or deployment occurred.
+
+| Executed check | Actual result |
+| --- | --- |
+| `npm test` | **51/51 passed**, including verified seller capability, revocation and protected access; existing auth, ownership, price, concurrency, rollback and migration tests passed. |
+| `npm run build` | **Passed**, 60 modules, all three architecture checks included. Rebuilt after the final frontend edits. |
+| `BASE_URL=http://127.0.0.1:5173 npm run test:browser` | **9/9 groups passed** against the isolated four-product fixture. Landing static/dynamic comparison, catalog/search/filter/saved/draft behavior, navigation and 320–1440px layouts passed. Search measurement: 3.6ms in this run. |
+| `node tests/phase1-browser.js`, same base | **8/8 groups passed** against that fixture, including loading/error/empty states, footer/menu navigation, draft separation, text sizing and Cyrillic font checks. |
+| `node tests/account-design-browser.js`, same base | **8/8 groups passed** during this work before the interruption: guest welcome, selection, login/signup, validation, history, failure recovery, mobile menu and account-scene cleanup. |
+| `node tests/auth-browser.js`, same base | **Passed** real local phone signup, separate names, SMS test-code verification, cooldown/wrong-code recovery, persisted onboarding, logout/login and password reset for customer/seller paths. |
+| `node tests/workspace-browser.js`, same base | **7/7 groups passed** with the existing requested test accounts. Correct logged-in header, role-appropriate dashboard, approved seller redirect, category/delivery fields, separate order/draft tabs, persistence and logout. Screens inspected at 390/1440px; overflow and control-size checks also include 320/768px. |
+| `node tests/marketplace-browser.js`, same base, `D1_TEST_STATE=.wrangler/implementation-test-design` | **6/6 groups passed** after the final form/flow changes: real approval/listing creation and edit, exact checkout totals/private orders, fulfillment, two lost responses replaying one order, concurrent D1 allocation/retry/cancellation/restocking, and moderation. |
+| `git diff --check` | Passed. |
+
+The seed-only suites used `.wrangler/implementation-test-workspace-seed`, with migrations 0001–0009 applied locally to the fresh fixture. No migration file was changed. The account/workspace/marketplace tests used `.wrangler/implementation-test-design`; the local Worker was restored to that database afterward. Browser-created marketplace listings are archived by the test cleanup; the two requested test accounts and their listing remain available. Credentials are not committed.
+
+Evidence is in ignored `test-results/workspace/`, `test-results/marketplace/`, `test-results/auth/`, `test-results/account-design/`, `test-results/phase1/` and `test-results/report.json`. Desktop seller listing and mobile account screenshots were opened and reviewed. The original browser suite previously failed against five products because it requires exactly four seeded products; isolating its database resolved that fixture mismatch without removing the user's test listing. After the pause, stale Wrangler/Vite processes also caused timeouts and routed requests to the wrong local fixture; stopping the stale sessions and restarting with a separate local registry resolved this. One subsequent phase-one navigation timeout was not reproduced on rerun; the test now captures route/error/screenshot details on failure.
+
+Limits: this verifies local Edge behavior, not the deployed version, live SMS, Safari/Firefox or physical devices. R2/product-photo upload, online payment and external courier/refund processing are not implemented by this change. Listing images remain labeled as representative. Drafts and favorites remain browser-local; submitted orders remain unpaid requests. Existing production SMS configuration, migration/deployment approval and online acceptance requirements still apply. Older sections below describe earlier code states.
+
 ## Local login investigation — 7 December 2026
 
 Both existing requested test accounts returned login HTTP 200 and passed real Edge login/reload checks at `http://127.0.0.1:5173`. The reported earlier failure was not reproduced at that address. A duplicate Vite process listened on 5174; requests from 5174 or localhost:5173 were independently confirmed to fail with 403 `invalid_origin`, previously displayed as the generic unavailable message. The running Worker used the intended test database and origin.

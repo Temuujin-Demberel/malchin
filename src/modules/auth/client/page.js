@@ -2,6 +2,8 @@ import {el} from '../../../framework/index.js';
 import {link} from '../../../shared/ui/page.js';
 import {feedback,formAction} from '../../../shared/ui/forms.js';
 import {apiRequest} from '../../../shared/client/api.js';
+import {accountDashboard} from './dashboard.js';
+import {workspaceHeading} from '../../../shared/ui/workspace.js';
 
 // Decorative line icons follow the shared header's stroke vocabulary.
 function icon(name){
@@ -27,6 +29,7 @@ export function accountPage(target,api,route){
  const back=(action=()=>navigate())=>button('Буцах',action,'auth-back','back');
  const title=text=>el('h1',{class:'auth-title',text,tabindex:-1});
  function show(...children){childView?.dispose();childView=null;status.replaceChildren();host.replaceChildren(...children)}
+ function scene(enabled){host.className=enabled?'auth-experience':'account-overview';api.setAccountScene?.(enabled)}
  function card(...children){return el('div',{class:'auth-card'},...children)}
  function deliveryStatus(result,message){
   if(result.testSMS){status.replaceChildren(el('span',{text:'Локал туршилт — SMS илгээгээгүй. Код: '}),el('strong',{'data-testid':'local-sms-code',text:result.testSMS.code}));return}
@@ -67,6 +70,7 @@ export function accountPage(target,api,route){
   show(el('div',{class:'auth-welcome'},back(),title('Бүртгэл үүсгэх'),el('p',{class:'auth-intro',text:'Та МАЛЧИН (борлуулагч) эсвэл ХЭРЭГЛЭГЧ (худалдан авагч) аль төрлөөр бүртгүүлэх вэ?'}),el('div',{class:'auth-choices'},choice('seller','Малчин (Борлуулагч)','Өөрийн мал, малын бүтээгдэхүүнээ борлуулах хүсэлт гаргах.'),choice('customer','Хэрэглэгч (Худалдан авагч)','Малчны бүтээгдэхүүнийг шууд худалдан авах.'))));
  }
  function smsCodeForm(result,{purpose,phone}){
+  scene(true);
   let challengeId=result.challengeId;
   const reset=purpose==='reset',form=el('form',{class:'registration-form auth-form'});
   form.append(field('SMS код','code',{symbol:'lock',inputmode:'numeric',autocomplete:'one-time-code',pattern:'[0-9]{6}',minlength:6,maxlength:6}));
@@ -108,13 +112,20 @@ export function accountPage(target,api,route){
   show(card(el('p',{role:'status',text:'Ачаалж байна…'})));
   try{
    const {user}=await call('me');if(signal.aborted)return;
+   api.onSession?.(user);scene(!user?.verified);
    if(!user){if(guestView==='register')credentialForm('register');else if(['choose','onboarding'].includes(guestView))choose();else if(guestView==='forgot')credentialForm('forgot-password');else if(guestView==='login')credentialForm('login');else welcome();return}
    const onboarding=guestView==='onboarding';
+   if(onboarding&&user.canSell){setSellerIntent(user.id,false);api.navigate('/seller/listings',{replace:true});return}
    if(onboarding)setSellerIntent(user.id,true);
    if(user.verified&&sellerIntent(user.id)&&!onboarding&&['login','verify'].includes(guestView)){api.navigate('/account?view=onboarding',{replace:true});return}
    if(onboarding&&user.verified){
-    const panel=card(link('← Миний бүртгэл','/account','auth-button auth-back'),title('Малчны бүртгэл'));
+    const panel=el('div',{class:'onboarding-workspace'},workspaceHeading('Малчны хүсэлт','Байршил, бүтээгдэхүүний мэдээллээ илгээж борлуулах эрх авна.',[link('← Миний бүртгэл','/account','btn btn-outline')]));
     show(panel);childView=api.mountSeller(panel,{user,onSubmitted:()=>setSellerIntent(user.id,false)});return;
+   }
+   if(user.verified){
+    const logout=el('button',{class:'btn btn-outline',text:'Гарах',onclick:async event=>{const control=event.currentTarget;control.disabled=true;try{await call('logout',{method:'POST',data:{}});if(signal.aborted)return;api.onSession?.(null);api.navigate('/account?view=login',{replace:true})}catch(error){if(!signal.aborted)status.textContent=error.message;control.disabled=false}}});
+    let application=null,applicationUnavailable=false;if(!user.canSell&&api.getSellerAccount){try{({application}=await api.getSellerAccount({signal}))}catch{applicationUnavailable=true}}
+    if(signal.aborted)return;show();accountDashboard(host,user,{logout,application,applicationUnavailable});host.append(status);return;
    }
    const panel=card(title(onboarding?'Малчны бүртгэл':'Миний бүртгэл'),el('h2',{text:user.name}),el('p',{class:'auth-email',text:user.phone||user.email}),el('p',{class:'auth-verification',text:user.phone?(user.phoneVerified?'Утас баталгаажсан':'Утас баталгаажаагүй'):(user.emailVerified?'Имэйл баталгаажсан':'Имэйл баталгаажаагүй')}));
    show(panel);
@@ -123,7 +134,7 @@ export function accountPage(target,api,route){
    }));
    panel.append(el('div',{class:'auth-account-links'},...(!onboarding?[link('Малчны бүртгэл','/account?view=onboarding','auth-button auth-secondary')]:[]),link('Миний захиалга','/orders','auth-button auth-secondary')));
    if(user.role==='admin')panel.append(link('Удирдлага','/admin','auth-button auth-secondary'));
-   panel.append(button('Гарах',async event=>{const control=event.currentTarget;control.disabled=true;try{await call('logout',{method:'POST',data:{}});if(!signal.aborted)await render('login')}catch(error){if(!signal.aborted)status.textContent=error.message}finally{control.disabled=false}},'auth-back'),status);
+   panel.append(button('Гарах',async event=>{const control=event.currentTarget;control.disabled=true;try{await call('logout',{method:'POST',data:{}});if(!signal.aborted){api.onSession?.(null);api.navigate('/account?view=login',{replace:true})}}catch(error){if(!signal.aborted)status.textContent=error.message}finally{control.disabled=false}},'auth-back'),status);
   }catch(error){if(!signal.aborted)show(card(title('Түр алдаа гарлаа'),el('p',{role:'alert',text:error.message}),button('Дахин ачаалах',()=>render(guestView))))}
  }
  const action=route.query.get('action'),token=route.query.get('token');

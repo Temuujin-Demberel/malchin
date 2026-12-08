@@ -10,7 +10,7 @@ page.on('pageerror',error=>errors.push(error.message));
 fs.mkdirSync('test-results/phase1',{recursive:true});
 let navigation=0;
 // A changed query forces a fresh document, including persisted state and mocked API responses.
-async function go(path){await page.goto(base+'/?phase1='+ ++navigation+'#'+path,{waitUntil:'networkidle'});if(path!=='/')await page.locator('#page-content h1').waitFor()}
+async function go(path){await page.goto(base+'/?phase1='+ ++navigation+'#'+path,{waitUntil:'networkidle'});if(path!=='/')try{await page.locator('#page-content h1').waitFor()}catch(error){await page.screenshot({path:'test-results/phase1/navigation-failure.png',fullPage:true});throw new Error(`Navigation failed for ${path} at ${page.url()}; browser errors: ${errors.join('; ')}`,{cause:error})}}
 async function count(value){await page.waitForFunction(n=>document.querySelectorAll('#page-content mc-product-card').length===n,value)}
 async function check(name,run){await run();passed.push(name);console.log('PASS',name)}
 const seed=(await (await fetch(base+'/api/products')).json()).products;
@@ -34,7 +34,7 @@ try{
  });
  await check('Unavailable drafts remain visible and deletable; prices are current catalog amounts',async()=>{
   await page.evaluate(()=>localStorage.setItem('malchin:drafts',JSON.stringify([{id:'missing',productId:999,delivery:'pickup'},{id:'available',productId:4,delivery:'delivery'}])));
-  await go('/orders');assert.equal(await page.locator('.order-row').count(),2);
+  await go('/orders?tab=drafts');assert.equal(await page.locator('.order-row').count(),2);
   assert.match(await page.locator('.order-unavailable').textContent(),/#999/);
   assert.equal(await page.locator('.order-unavailable .price').count(),0);
   assert.match(await page.locator('.order-list .price').textContent(),/25,000/);
