@@ -1,5 +1,9 @@
 # Marketplace implementation — 2026-12-03
 
+## R2 storage foundation — 8 December 2026
+
+The private `malchin-media` bucket now exists in Cloudflare (APAC, Standard). Local Wrangler and generated production release configuration expose it as `MEDIA`. Local R2 object operations, release guards, the unit suite, build and deployment dry run passed. No live Worker deployment or D1 migration occurred. Product-photo upload and controlled image serving remain application work; the listing image picker is unchanged. See [R2.md](R2.md) and [verification evidence](VERIFICATION.md).
+
 ## Account and marketplace workspace — 8 December 2026
 
 Implemented locally in `malchin-figma-code` on `codex/marketplace-workspace`.

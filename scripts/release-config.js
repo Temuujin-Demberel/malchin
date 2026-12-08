@@ -17,13 +17,14 @@ export function releaseConfig(environment,databaseId){
   workers_dev:false,preview_urls:false,
   routes:[{pattern:hostname,custom_domain:true}],
   assets:{...production.assets,directory:path.join(root,'dist')},
+  r2_buckets:production.r2_buckets.map(bucket=>({...bucket,bucket_name:staging?bucket.bucket_name+'-staging':bucket.bucket_name})),
   d1_databases:[{binding:'DB',database_name:staging?'malchin-catalog-staging':'malchin-catalog',database_id:id,migrations_dir:path.join(root,'migrations')}],
   vars:{AUTH_ORIGIN:'https://'+hostname,MAIL_FROM:`Malchin <accounts@${staging?'staging-auth':'auth'}.malchin.store>`}
  };
 }
 export function validateRelease(config,environment){
  const expected=releaseConfig(environment,config.d1_databases?.[0]?.database_id);
- for(const key of ['name','main','compatibility_date','workers_dev','preview_urls','routes','assets','d1_databases','vars']){
+ for(const key of ['name','main','compatibility_date','workers_dev','preview_urls','routes','assets','d1_databases','r2_buckets','vars']){
   if(JSON.stringify(config[key])!==JSON.stringify(expected[key]))throw new Error('Unexpected release configuration: '+key);
  }
  if(Object.keys(config).some(key=>!Object.hasOwn(expected,key)))throw new Error('Unexpected release configuration key.');

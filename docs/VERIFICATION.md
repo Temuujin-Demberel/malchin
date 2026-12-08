@@ -1,5 +1,13 @@
 # Verification
 
+## R2 storage setup — 8 December 2026
+
+Created the user-requested private Cloudflare R2 bucket `malchin-media` with APAC location hint and Standard storage. Cloudflare creation succeeded; a subsequent info request reported APAC, Standard, zero objects and zero bytes. Read-only checks confirmed `r2.dev` access disabled and no custom domains. This was bucket creation only: no deployment, remote object upload, DNS change or D1 migration.
+
+Added local `MEDIA` binding in `wrangler.jsonc`, included it in production release generation/validation, and isolated the optional staging template's bucket name without provisioning staging. `node tests/r2-local.js` **passed** local put/get, metadata, head/size and delete with remote bindings explicitly disabled. `npm test` **51/51 passed**, including release validation rejecting missing/shared/remote-enabled R2 configurations. Production configuration preparation and validation **passed**. `npm run deploy:check` **passed** the build, three architecture checks and Wrangler dry run, which reported `env.MEDIA (malchin-media)` alongside DB and ASSETS. No browser suite was rerun because this change adds no UI or request handlers.
+
+The initial sandboxed bucket-list request could not reach the authentication server; the network-enabled retry succeeded. No login secrets were printed. The live Worker binding and seller image-upload UI/API are not implemented by this setup. [R2.md](R2.md) documents current configuration, inspection/testing commands and the remaining image pipeline work.
+
 ## Signed-in marketplace workspace — 8 December 2026
 
 Working directory: `D:/repos/malchin-website-source/malchin-figma-code`; branch `codex/marketplace-workspace`. Node 24.12.0, local Worker on 8787, Vite `http://127.0.0.1:5173`, Microsoft Edge via Playwright. Changes and tests resumed after the usage-limit interruption. No remote migration, push, merge, DNS change or deployment occurred.

@@ -12,6 +12,12 @@
     ]
   },
   "main": "worker/index.js",
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "malchin-media"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
