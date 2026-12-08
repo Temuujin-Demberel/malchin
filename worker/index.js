@@ -1,7 +1,7 @@
 import {catalogAPI,marketplaceCatalogAPI} from '../src/modules/catalog/server/index.js';
 import {ordersAPI} from '../src/modules/orders/server/index.js';
-import {sellersAPI,onboardingAPI} from '../src/modules/sellers/server/index.js';
-import {authAPI,checkOrigin} from '../src/modules/auth/server/index.js';
+import {sellersAPI,onboardingAPI,sellerForUser} from '../src/modules/sellers/server/index.js';
+import {authAPI,checkOrigin,currentUser} from '../src/modules/auth/server/index.js';
 import {json} from '../src/shared/server/http.js';
 import {HTTPError} from '../src/shared/server/validation.js';
 
@@ -9,6 +9,11 @@ import {HTTPError} from '../src/shared/server/validation.js';
 export async function handleAPI(request,env){
  try {
   const path=new URL(request.url).pathname;
+  // Compose capabilities through module contracts; browser labels never grant access.
+  if(path==='/api/auth/me'&&request.method==='GET'){
+   const user=await currentUser(request,env),seller=user?.verified?await sellerForUser(env.DB,user):null;
+   return json({user:user?{...user,canSell:!!seller}:null});
+  }
   if(path.startsWith('/api/auth/'))return await authAPI(request,env);
   if(path.startsWith('/api/seller-applications')||path.startsWith('/api/admin/')||path.startsWith('/api/seller/')||path.startsWith('/api/orders')){
    if(!['GET','HEAD'].includes(request.method))checkOrigin(request,env);
