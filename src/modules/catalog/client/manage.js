@@ -5,13 +5,16 @@ import {input,feedback,formAction} from '../../../shared/ui/forms.js';
 import {apiRequest,apiCollection} from '../../../shared/client/api.js';
 import {categories} from './data.js';
 import {money} from '../../../shared/format.js';
+import {photoEditor} from './photo-editor.js';
 const images=[['/images/marketplace/product-beef.webp','Үхрийн мах · Төлөөлөх зураг'],['/images/marketplace/product-lamb.webp','Хонины мах · Төлөөлөх зураг'],['/images/marketplace/product-horse.webp','Адууны мах · Төлөөлөх зураг'],['/images/marketplace/product-aaruul.webp','Цагаан идээ · Төлөөлөх зураг']];
 export function listingsPage(target,{refreshCatalog}={}){
  const controller=new AbortController(),signal=controller.signal,host=el('div',{class:'management-list'}),status=feedback();
+ let photo;
  const create=el('button',{class:'btn btn-primary',text:'Шинэ зар',onclick:()=>edit()});
  target.append(workspaceHeading('Миний зарууд','Бүтээгдэхүүн, үнэ, үлдэгдлээ нэг дор удирдаарай.',[create]),host,status);
  const call=(path='',options={})=>apiRequest('/api/seller/listings'+path,{signal,...options});
  async function load(){
+  photo?.dispose();photo=null;
   create.hidden=false;create.disabled=true;host.replaceChildren(el('p',{role:'status',text:'Заруудыг ачаалж байна…'}));
   try{
    const {listings}=await apiCollection('/api/seller/listings','listings',{signal});if(signal.aborted)return;create.disabled=false;
@@ -37,7 +40,7 @@ export function listingsPage(target,{refreshCatalog}={}){
     field('Ангилал','category',categories.filter(c=>c.id!=='all').map(c=>[c.id,c.title])),
     el('div',{class:'form-row'},input('Жин (кг)','weightKg',{type:'number',min:1,max:2000,value:p.weight_kg||1}),input('Нас (сар)','ageMonths',{type:'number',min:0,max:600,value:p.age_months||0})),
     input('Тайлбар','note',{required:false,value:p.note||'',maxlength:2000}),
-    field('Төлөөлөх зураг (бодит бүтээгдэхүүний зураг биш)','image',images)),
+    field('Одоо ашиглах зураг','image',p.image?.startsWith('/images/uploads/')?[[p.image,'Миний оруулсан зураг'],...images]:images)),
    group('Үнэ ба үлдэгдэл',stockHelp,
     input('Үлдэгдэл нэгж','stockUnits',{type:'number',min:0,max:1000000,value:p.stock_units||0}),
     el('div',{class:'form-row'},input('Бүтэн үнэ (₮)','whole',{required:false,type:'number',min:1,max:1000000000,value:variantPrice('whole')}),input('Хагас үнэ (₮)','half',{required:false,type:'number',min:1,max:1000000000,value:variantPrice('half')})),
@@ -49,9 +52,10 @@ export function listingsPage(target,{refreshCatalog}={}){
    group('Нийтлэх төлөв',field('Төлөв','status',[['draft','Ноорог'],['published','Нийтлэх'],['archived','Архивлах']])),
    el('div',{class:'page-actions'},el('button',{class:'btn btn-primary',type:'submit',text:'Хадгалах'}),el('button',{class:'btn btn-outline',type:'button',text:'Буцах',onclick:load})),status);
   for(const [name,value] of Object.entries({category:p.category||'cow',image:p.image||images[0][0],pickup:p.pickup_enabled===0?'no':'yes',delivery:p.delivery_enabled?'yes':'no',status:p.status||'draft'}))form.elements[name].value=value;
+  photo?.dispose();photo=photoEditor(form.elements.image,{signal});form.elements.image.closest('label').after(photo.element);const currentPhoto=photo;
   function type(){const dairy=form.elements.category.value==='dairy';for(const code of ['whole','half','unit']){form.elements[code].disabled=dairy?code!=='unit':code==='unit';form.elements[code].closest('label').hidden=form.elements[code].disabled}form.elements.ageMonths.disabled=dairy;form.elements.ageMonths.closest('label').hidden=dairy;stockHelp.textContent=dairy?'Үлдэгдлийг худалдах ширхэгээр оруулна. Нэгжийн үнэ нь нэг ширхэгийн үнэ.':'1 бүтэн мал = 2 хагас малын нэгж. Бүтэн, хагас үнийг тус тус оруулна. Хоосон үнийн сонголтыг борлуулахгүй.'}
   const deliveryMode=()=>{const enabled=form.elements.delivery.value==='yes';form.elements.deliveryFee.disabled=!enabled;form.elements.deliveryFee.closest('label').hidden=!enabled};
   form.elements.category.addEventListener('change',type);form.elements.delivery.addEventListener('change',deliveryMode);type();deliveryMode();
-  formAction(form,status,async data=>{const variants=['whole','half','unit'].filter(code=>data[code]).map(code=>({code,price:Number(data[code])}));const payload={title:data.title,category:data.category,weightKg:Number(data.weightKg),ageMonths:data.category==='dairy'?0:Number(data.ageMonths),locality:data.locality,note:data.note,image:data.image,stockUnits:Number(data.stockUnits),pickup:data.pickup==='yes',delivery:data.delivery==='yes',deliveryFee:data.delivery==='yes'?Number(data.deliveryFee):0,status:data.status,variants,...(p.id?{version:p.version}:{})};await call(p.id?'/'+p.id:'',{method:p.id?'PUT':'POST',data:payload});await refreshCatalog?.();await load()});host.replaceChildren(form);
- }load();return {dispose:()=>controller.abort()};
+  formAction(form,status,async data=>{const image=await currentPhoto.upload();const variants=['whole','half','unit'].filter(code=>data[code]).map(code=>({code,price:Number(data[code])}));const payload={title:data.title,category:data.category,weightKg:Number(data.weightKg),ageMonths:data.category==='dairy'?0:Number(data.ageMonths),locality:data.locality,note:data.note,image,stockUnits:Number(data.stockUnits),pickup:data.pickup==='yes',delivery:data.delivery==='yes',deliveryFee:data.delivery==='yes'?Number(data.deliveryFee):0,status:data.status,variants,...(p.id?{version:p.version}:{})};await call(p.id?'/'+p.id:'',{method:p.id?'PUT':'POST',data:payload});currentPhoto.committed();await refreshCatalog?.();await load()});host.replaceChildren(form);
+ }load();return {dispose:()=>{controller.abort();photo?.dispose()}};
 }

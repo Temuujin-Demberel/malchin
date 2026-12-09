@@ -1,5 +1,11 @@
 # Marketplace implementation — 2026-12-03
 
+## Seller photos — 8 December 2026
+
+Connected the existing listing editor to private R2 through Catalog-owned upload, read and deletion endpoints. Sellers can preview JPEG/PNG/WebP images, save a normalized cover photo, retain it when editing, replace it or return to a representative image. Upload retries and failed listing saves recover without duplicating the upload. Draft photos remain private; public image access follows the current listing/seller visibility.
+
+New migration 0010 adds photo metadata, rate counters and ownership/cleanup triggers without changing migrations 0001–0009 or rebuilding existing tables. Worker cleanup handles replacements, abandoned uploads and failed deletes; release configuration includes its hourly trigger. See [R2.md](R2.md) for limits, security, recovery, exact local commands and pending online acceptance. All storage verification was local; no deployment or remote migration occurred.
+
 ## R2 storage foundation — 8 December 2026
 
 The private `malchin-media` bucket now exists in Cloudflare (APAC, Standard). Local Wrangler and generated production release configuration expose it as `MEDIA`. Local R2 object operations, release guards, the unit suite, build and deployment dry run passed. No live Worker deployment or D1 migration occurred. Product-photo upload and controlled image serving remain application work; the listing image picker is unchanged. See [R2.md](R2.md) and [verification evidence](VERIFICATION.md).

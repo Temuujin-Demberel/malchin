@@ -1,5 +1,29 @@
 # Verification
 
+## Seller photo uploads — 9 December 2026
+
+Completed locally in `malchin-figma-code` on `codex/marketplace-workspace`, preserving Malchin JS and Catalog module ownership. Sellers can select, preview, normalize, upload, retain, replace and remove a listing cover photo. Private R2 reads follow listing visibility; the Worker enforces verified seller access, ownership, origin checks, payload limits and quotas. Migration 0010 adds metadata and attachment/cleanup triggers; migrations 0001–0009 are unchanged.
+
+| Executed check | Actual result |
+| --- | --- |
+| `npm test` | **56/56 passed**, including five photo groups covering upload validation, authorization, replay, visibility, attachment guards, quotas, failure recovery, concurrent retries, expiry and late writes. |
+| `node tests/photos-browser.js`, `BASE_URL=http://127.0.0.1:5173` | **3/3 groups passed** against the local Worker/D1/R2: file validation and preview, lost-upload response recovery, failed listing-save retry, draft privacy, reload persistence, public photo decoding, PNG resize, retired-upload retry, replacement, unpublishing and removal. Overflow checked at 320/390/768/1440px; mobile screenshot inspected. |
+| `node tests/photos-storage-local.js`, `D1_TEST_STATE=.wrangler/implementation-test-design` | **Passed**, including the final rerun after restoring the usual local Worker: real scheduled handler and D1/R2 consistency, with four retired R2 objects physically absent. Remote bindings disabled. |
+| `node tests/marketplace-browser.js`, same base/state | **6/6 groups passed**, including orders, exact totals, ownership, fulfillment, concurrent allocation, retry, cancellation/restocking and moderation. |
+| `npm run test:browser`, same base, seed-only local database | **9/9 groups passed**, including landing comparison, navigation/search/filter/saved/draft regressions and responsive layouts at 320–1440px. No browser errors or HTTP errors; measured search latency 4.3ms. |
+| `npm run deploy:check` | **Passed** final build (61 modules), three architecture checks and Wrangler packaging dry run with DB, MEDIA and ASSETS. No deployment or migration. |
+| `node scripts/release-config.js prepare production` then `check production` | **Passed** local configuration generation/guard, including the private R2 binding, image route and hourly cleanup trigger. No remote configuration changed. |
+| `node scripts/verify-prelaunch-backup.js .wrangler/prelaunch/malchin-catalog-20261203-145100.sql` | **Passed** local rehearsal through migration 0010: preserved four products/four sellers, integrity OK, no foreign-key violations and no accounts/orders created. This verifies the saved snapshot, not current production data. |
+| `git diff --check`; diff of migrations 0001–0009 | **Passed**; earlier migrations unchanged. |
+
+Tests resumed after the interruption. The general browser suite initially timed out while waiting for images; a listener check found Vite on 5173 was no longer running. Restarting Vite and rerunning passed all nine groups. Earlier development checks caught the existing product-image path constraint; the final implementation uses `/images/uploads/` without rebuilding the product table. The first storage inspection targeted the wrong emulator directory; using the CLI persistence path's `/v3` child corrected it and the real local consistency check passed.
+
+Photo and marketplace tests used `.wrangler/implementation-test-design`. The general browser suite used the separate four-product `.wrangler/implementation-test-workspace-seed` fixture. Both have migration 0010 applied locally. The Worker was restored to the existing test-account database after regression testing. Tests archive their own created listings and preserve the user's original test listing/accounts. Credentials and generated reports remain ignored.
+
+Evidence: `test-results/photos/report.json`, `test-results/photos/upload-390.png`, `test-results/photos/upload-1440.png`, `test-results/photos/public-photo.png`, `test-results/marketplace/` and `test-results/report.json`. Tests ran in Edge on Windows; other browsers/devices and live R2 are not verified. Backend validation checks JPEG structure and strips metadata; it is not a malware scanner or full pixel decoder. One cover photo per listing is supported; HEIC/video are not. Upload idempotency does not add idempotency to listing creation itself.
+
+No push, merge, remote migration, DNS change or deployment occurred for this implementation. Online use still requires approval for outstanding migrations through 0010 and deployment, followed by live upload/privacy/replacement/cleanup acceptance checks. See [R2.md](R2.md). Earlier sections below describe historical implementation states.
+
 ## R2 storage setup — 8 December 2026
 
 Created the user-requested private Cloudflare R2 bucket `malchin-media` with APAC location hint and Standard storage. Cloudflare creation succeeded; a subsequent info request reported APAC, Standard, zero objects and zero bytes. Read-only checks confirmed `r2.dev` access disabled and no custom domains. This was bucket creation only: no deployment, remote object upload, DNS change or D1 migration.
