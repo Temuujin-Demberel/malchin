@@ -1,3 +1,4 @@
+import {assertPhoto} from './photos.js';
 import {json} from '../../../shared/server/http.js';
 import {body,fail,string,integer,choice,pageCursor,pageResult} from '../../../shared/server/validation.js';
 import {requireUser,auditStatement} from '../../auth/server/index.js';
@@ -15,7 +16,7 @@ async function listing(db,id){const row=await db.prepare('SELECT * FROM products
 function validated(data){
  const category=choice(data.category,categories),variants=data.variants;if(!Array.isArray(variants)||!variants.length||variants.length>2)fail(400,'invalid_fields');
  const seen=new Set();for(const variant of variants){if(!variant||Object.keys(variant).some(k=>!['code','price'].includes(k)))fail(400,'invalid_fields');choice(variant.code,category==='dairy'?['unit']:['whole','half']);integer(variant.price,1);if(seen.has(variant.code))fail(400,'invalid_fields');seen.add(variant.code)}
- return {title:string(data.title,2,180),category,weightKg:integer(data.weightKg,1,2000),ageMonths:integer(data.ageMonths,0,600),locality:string(data.locality,2,100),note:string(data.note??'',0,2000),image:choice(data.image,images),stockUnits:integer(data.stockUnits,0,1000000),pickup:choice(data.pickup,[true,false]),delivery:choice(data.delivery,[true,false]),deliveryFee:integer(data.deliveryFee),status:choice(data.status,['draft','published','archived']),variants};
+ return {title:string(data.title,2,180),category,weightKg:integer(data.weightKg,1,2000),ageMonths:integer(data.ageMonths,0,600),locality:string(data.locality,2,100),note:string(data.note??'',0,2000),image:string(data.image,1,128),stockUnits:integer(data.stockUnits,0,1000000),pickup:choice(data.pickup,[true,false]),delivery:choice(data.delivery,[true,false]),deliveryFee:integer(data.deliveryFee),status:choice(data.status,['draft','published','archived']),variants};
 }
 export async function marketplaceCatalogAPI(request,env){
  const path=new URL(request.url).pathname,db=env.DB;
@@ -38,6 +39,7 @@ export async function marketplaceCatalogAPI(request,env){
  }
  if(!admin&&((!id&&request.method==='POST')||(id&&request.method==='PUT'))){
   const data=await body(request,['title','category','weightKg','ageMonths','locality','note','image','stockUnits','pickup','delivery','deliveryFee','status','variants','version']),p=validated(data);if(!p.pickup&&!p.delivery)fail(400,'invalid_fields');
+  if(!images.includes(p.image)&&!await assertPhoto(db,p.image,seller.id))fail(400,'invalid_photo');
   let original;if(id){original=await listing(db,id);if(!original)fail(404,'not_found');if(original.seller_id!==seller.id)fail(403,'forbidden');integer(data.version,1);if(original.version!==data.version)fail(409,'invalid_transition')}
   const price=Math.min(...p.variants.map(v=>v.price)),values=[p.title,price,p.weightKg+' кг',p.category,p.image,p.note,p.stockUnits,p.weightKg,p.ageMonths,p.locality,Number(p.pickup),Number(p.delivery),p.deliveryFee,p.status];
   if(!id){

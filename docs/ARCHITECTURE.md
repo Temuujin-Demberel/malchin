@@ -37,6 +37,8 @@ Saved items and drafts remain browser-local. Accounts, approved seller membershi
 
 The Worker composes `GET /api/auth/me` from Auth's `currentUser` and Sellers' `sellerForUser` public contracts, adding a verified membership-derived `canSell` flag. This avoids a cyclic Auth → Sellers import and does not replace authorization on protected endpoints. The browser composition root consumes Auth's `getAccount`, injects Sellers' `getSellerAccount` into the account dashboard, and owns role-aware shell navigation in `src/app/workspace-nav.js`. Shared workspace helpers contain presentation only. Submitted orders and local drafts are separate tabs owned by Orders.
 
+Catalog also owns `listing_photos`, `photo_upload_limits`, its image validator/editor, and R2 object lifecycle through the `MEDIA` binding. Its public server exports `photoAPI` and `cleanupPhotos` are called by the Worker composition root. The uploaded-image namespace is `/images/uploads/`; it remains inside the existing product image-path constraint. The hourly Worker event and post-save background work invoke bounded cleanup. D1 attachment triggers and a durable deletion queue coordinate photo references with nontransactional R2 operations. No new service, framework or deployment is introduced.
+
 ## Layout
 
 ```text
