@@ -67,6 +67,11 @@ test('Initial admin SQL rejects unverified users and repeat bootstrap, revokes c
 test('Release preparation refuses missing/shared D1 and unsafe origin, test flags or routes',()=>{
  const id='11111111-1111-4111-8111-111111111111',production=releaseConfig('production'),staging=releaseConfig('staging',id);
  assert.equal(validateRelease(staging,'staging'),true);assert.equal(validateRelease(production,'production'),true);
+ assert.deepEqual(production.r2_buckets,[{binding:'MEDIA',bucket_name:'malchin-media'}]);
+ assert.notEqual(staging.r2_buckets[0].bucket_name,production.r2_buckets[0].bucket_name);
+ for(const mutate of [c=>{delete c.r2_buckets},c=>{c.r2_buckets[0].remote=true},c=>{c.r2_buckets=production.r2_buckets}]){
+  const config=structuredClone(staging);mutate(config);assert.throws(()=>validateRelease(config,'staging'));
+ }
  assert.throws(()=>releaseConfig('staging'));assert.throws(()=>releaseConfig('staging',production.d1_databases[0].database_id));
  for(const mutate of [c=>{c.vars.LOCAL_AUTH='1'},c=>{c.vars.AUTH_ORIGIN='https://evil.test'},c=>{c.workers_dev=true},c=>{c.routes[0].pattern='malchin.store'},c=>{c.d1_databases[0].database_name='malchin-catalog'}]){
   const config=structuredClone(staging);mutate(config);assert.throws(()=>validateRelease(config,'staging'));

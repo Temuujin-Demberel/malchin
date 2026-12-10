@@ -1,5 +1,67 @@
 # Verification
 
+## Seller photo uploads — 9 December 2026
+
+Completed locally in `malchin-figma-code` on `codex/marketplace-workspace`, preserving Malchin JS and Catalog module ownership. Sellers can select, preview, normalize, upload, retain, replace and remove a listing cover photo. Private R2 reads follow listing visibility; the Worker enforces verified seller access, ownership, origin checks, payload limits and quotas. Migration 0010 adds metadata and attachment/cleanup triggers; migrations 0001–0009 are unchanged.
+
+| Executed check | Actual result |
+| --- | --- |
+| `npm test` | **56/56 passed**, including five photo groups covering upload validation, authorization, replay, visibility, attachment guards, quotas, failure recovery, concurrent retries, expiry and late writes. |
+| `node tests/photos-browser.js`, `BASE_URL=http://127.0.0.1:5173` | **3/3 groups passed** against the local Worker/D1/R2: file validation and preview, lost-upload response recovery, failed listing-save retry, draft privacy, reload persistence, public photo decoding, PNG resize, retired-upload retry, replacement, unpublishing and removal. Overflow checked at 320/390/768/1440px; mobile screenshot inspected. |
+| `node tests/photos-storage-local.js`, `D1_TEST_STATE=.wrangler/implementation-test-design` | **Passed**, including the final rerun after restoring the usual local Worker: real scheduled handler and D1/R2 consistency, with four retired R2 objects physically absent. Remote bindings disabled. |
+| `node tests/marketplace-browser.js`, same base/state | **6/6 groups passed**, including orders, exact totals, ownership, fulfillment, concurrent allocation, retry, cancellation/restocking and moderation. |
+| `npm run test:browser`, same base, seed-only local database | **9/9 groups passed**, including landing comparison, navigation/search/filter/saved/draft regressions and responsive layouts at 320–1440px. No browser errors or HTTP errors; measured search latency 4.3ms. |
+| `npm run deploy:check` | **Passed** final build (61 modules), three architecture checks and Wrangler packaging dry run with DB, MEDIA and ASSETS. No deployment or migration. |
+| `node scripts/release-config.js prepare production` then `check production` | **Passed** local configuration generation/guard, including the private R2 binding, image route and hourly cleanup trigger. No remote configuration changed. |
+| `node scripts/verify-prelaunch-backup.js .wrangler/prelaunch/malchin-catalog-20261203-145100.sql` | **Passed** local rehearsal through migration 0010: preserved four products/four sellers, integrity OK, no foreign-key violations and no accounts/orders created. This verifies the saved snapshot, not current production data. |
+| `git diff --check`; diff of migrations 0001–0009 | **Passed**; earlier migrations unchanged. |
+
+Tests resumed after the interruption. The general browser suite initially timed out while waiting for images; a listener check found Vite on 5173 was no longer running. Restarting Vite and rerunning passed all nine groups. Earlier development checks caught the existing product-image path constraint; the final implementation uses `/images/uploads/` without rebuilding the product table. The first storage inspection targeted the wrong emulator directory; using the CLI persistence path's `/v3` child corrected it and the real local consistency check passed.
+
+Photo and marketplace tests used `.wrangler/implementation-test-design`. The general browser suite used the separate four-product `.wrangler/implementation-test-workspace-seed` fixture. Both have migration 0010 applied locally. The Worker was restored to the existing test-account database after regression testing. Tests archive their own created listings and preserve the user's original test listing/accounts. Credentials and generated reports remain ignored.
+
+Evidence: `test-results/photos/report.json`, `test-results/photos/upload-390.png`, `test-results/photos/upload-1440.png`, `test-results/photos/public-photo.png`, `test-results/marketplace/` and `test-results/report.json`. Tests ran in Edge on Windows; other browsers/devices and live R2 are not verified. Backend validation checks JPEG structure and strips metadata; it is not a malware scanner or full pixel decoder. One cover photo per listing is supported; HEIC/video are not. Upload idempotency does not add idempotency to listing creation itself.
+
+No push, merge, remote migration, DNS change or deployment occurred for this implementation. Online use still requires approval for outstanding migrations through 0010 and deployment, followed by live upload/privacy/replacement/cleanup acceptance checks. See [R2.md](R2.md). Earlier sections below describe historical implementation states.
+
+## R2 storage setup — 8 December 2026
+
+Created the user-requested private Cloudflare R2 bucket `malchin-media` with APAC location hint and Standard storage. Cloudflare creation succeeded; a subsequent info request reported APAC, Standard, zero objects and zero bytes. Read-only checks confirmed `r2.dev` access disabled and no custom domains. This was bucket creation only: no deployment, remote object upload, DNS change or D1 migration.
+
+Added local `MEDIA` binding in `wrangler.jsonc`, included it in production release generation/validation, and isolated the optional staging template's bucket name without provisioning staging. `node tests/r2-local.js` **passed** local put/get, metadata, head/size and delete with remote bindings explicitly disabled. `npm test` **51/51 passed**, including release validation rejecting missing/shared/remote-enabled R2 configurations. Production configuration preparation and validation **passed**. `npm run deploy:check` **passed** the build, three architecture checks and Wrangler dry run, which reported `env.MEDIA (malchin-media)` alongside DB and ASSETS. No browser suite was rerun because this change adds no UI or request handlers.
+
+The initial sandboxed bucket-list request could not reach the authentication server; the network-enabled retry succeeded. No login secrets were printed. The live Worker binding and seller image-upload UI/API are not implemented by this setup. [R2.md](R2.md) documents current configuration, inspection/testing commands and the remaining image pipeline work.
+
+## Signed-in marketplace workspace — 8 December 2026
+
+Working directory: `D:/repos/malchin-website-source/malchin-figma-code`; branch `codex/marketplace-workspace`. Node 24.12.0, local Worker on 8787, Vite `http://127.0.0.1:5173`, Microsoft Edge via Playwright. Changes and tests resumed after the usage-limit interruption. No remote migration, push, merge, DNS change or deployment occurred.
+
+| Executed check | Actual result |
+| --- | --- |
+| `npm test` | **51/51 passed**, including verified seller capability, revocation and protected access; existing auth, ownership, price, concurrency, rollback and migration tests passed. |
+| `npm run build` | **Passed**, 60 modules, all three architecture checks included. Rebuilt after the final frontend edits. |
+| `BASE_URL=http://127.0.0.1:5173 npm run test:browser` | **9/9 groups passed** against the isolated four-product fixture. Landing static/dynamic comparison, catalog/search/filter/saved/draft behavior, navigation and 320–1440px layouts passed. Search measurement: 3.6ms in this run. |
+| `node tests/phase1-browser.js`, same base | **8/8 groups passed** against that fixture, including loading/error/empty states, footer/menu navigation, draft separation, text sizing and Cyrillic font checks. |
+| `node tests/account-design-browser.js`, same base | **8/8 groups passed** during this work before the interruption: guest welcome, selection, login/signup, validation, history, failure recovery, mobile menu and account-scene cleanup. |
+| `node tests/auth-browser.js`, same base | **Passed** real local phone signup, separate names, SMS test-code verification, cooldown/wrong-code recovery, persisted onboarding, logout/login and password reset for customer/seller paths. |
+| `node tests/workspace-browser.js`, same base | **7/7 groups passed** with the existing requested test accounts. Correct logged-in header, role-appropriate dashboard, approved seller redirect, category/delivery fields, separate order/draft tabs, persistence and logout. Screens inspected at 390/1440px; overflow and control-size checks also include 320/768px. |
+| `node tests/marketplace-browser.js`, same base, `D1_TEST_STATE=.wrangler/implementation-test-design` | **6/6 groups passed** after the final form/flow changes: real approval/listing creation and edit, exact checkout totals/private orders, fulfillment, two lost responses replaying one order, concurrent D1 allocation/retry/cancellation/restocking, and moderation. |
+| `git diff --check` | Passed. |
+
+The seed-only suites used `.wrangler/implementation-test-workspace-seed`, with migrations 0001–0009 applied locally to the fresh fixture. No migration file was changed. The account/workspace/marketplace tests used `.wrangler/implementation-test-design`; the local Worker was restored to that database afterward. Browser-created marketplace listings are archived by the test cleanup; the two requested test accounts and their listing remain available. Credentials are not committed.
+
+Evidence is in ignored `test-results/workspace/`, `test-results/marketplace/`, `test-results/auth/`, `test-results/account-design/`, `test-results/phase1/` and `test-results/report.json`. Desktop seller listing and mobile account screenshots were opened and reviewed. The original browser suite previously failed against five products because it requires exactly four seeded products; isolating its database resolved that fixture mismatch without removing the user's test listing. After the pause, stale Wrangler/Vite processes also caused timeouts and routed requests to the wrong local fixture; stopping the stale sessions and restarting with a separate local registry resolved this. One subsequent phase-one navigation timeout was not reproduced on rerun; the test now captures route/error/screenshot details on failure.
+
+Limits: this verifies local Edge behavior, not the deployed version, live SMS, Safari/Firefox or physical devices. R2/product-photo upload, online payment and external courier/refund processing are not implemented by this change. Listing images remain labeled as representative. Drafts and favorites remain browser-local; submitted orders remain unpaid requests. Existing production SMS configuration, migration/deployment approval and online acceptance requirements still apply. Older sections below describe earlier code states.
+
+## Local login investigation — 7 December 2026
+
+Both existing requested test accounts returned login HTTP 200 and passed real Edge login/reload checks at `http://127.0.0.1:5173`. The reported earlier failure was not reproduced at that address. A duplicate Vite process listened on 5174; requests from 5174 or localhost:5173 were independently confirmed to fail with 403 `invalid_origin`, previously displayed as the generic unavailable message. The running Worker used the intended test database and origin.
+
+Added `dev:api:test` for reproducible local test-account setup, Vite `strictPort`, and explicit development errors for origin/configuration/database failures. A second `npm run dev` now exits with the expected occupied-5173 error. No authentication origin allowlist was broadened. See [LOCAL_TESTING.md](LOCAL_TESTING.md).
+
+Fresh checks: **50/50 unit/integration tests**, build/architecture, and **8/8 account browser groups passed**, including the mapped origin error with retained input and duplicate-submit protection. `npm run test:browser` passed its landing comparison but then timed out at `cards(4)`: the local API correctly returned five products (IDs 1,2,3,4,7), including the requested test listing. This sample-fixture limitation remains; the listing was not removed or hidden to satisfy the old test. No production operation, password reset or deployment occurred.
+
 ## Separate surname and given name — 6 December 2026
 
 Branch `codex/separate-account-names`, same application checkout, Node/Edge and isolated local D1 as below. Applied only new migration 0009 locally; 0001–0008 remain unchanged. Both signup types and seller onboarding now have separate required fields, separate persisted values and correct autofill names. Existing combined names remain unchanged with null components; no inferred split.

@@ -44,13 +44,13 @@ try{
  });
  await check('Failed and pending submissions preserve fields and prevent duplicate requests',async()=>{
   await go('?view=login');let release,requests=0;
-  await page.route('**/api/auth/login',async route=>{requests++;await new Promise(resolve=>{release=resolve});await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Түр алдаа. Дахин оролдоно уу.'})})});
+  await page.route('**/api/auth/login',async route=>{requests++;await new Promise(resolve=>{release=resolve});await route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({error:'invalid_origin'})})});
   await page.getByLabel('Утасны дугаар',{exact:true}).fill('88112233');await page.getByLabel('Нууц үг',{exact:true}).fill('Local validation password!');
   await page.locator('.auth-form button[type=submit]').click();await page.waitForFunction(()=>document.querySelector('.auth-form').getAttribute('aria-busy')==='true');
   await page.locator('.auth-form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
   assert.equal(requests,1);assert.equal(await page.locator('.auth-form button[type=submit]').isDisabled(),true);
   release();await page.waitForFunction(()=>document.querySelector('.auth-form').getAttribute('aria-busy')==='false');
-  assert.equal(await page.getByLabel('Утасны дугаар',{exact:true}).inputValue(),'88112233');assert.ok(await page.locator('.form-feedback').textContent());
+  assert.equal(await page.getByLabel('Утасны дугаар',{exact:true}).inputValue(),'88112233');assert.match(await page.locator('.form-feedback').textContent(),/хаяг/);
   assert.equal(await page.locator('.form-feedback').evaluate(node=>node===document.activeElement),true);await page.unroute('**/api/auth/login');
  });
  await check('200% text, reduced motion and mobile navigation remain usable',async()=>{

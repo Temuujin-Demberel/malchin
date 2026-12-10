@@ -50,6 +50,20 @@ test('Cancellation/confirmation races choose one state; failed release rolls bac
   assert.equal(db.prepare('SELECT count(*) n FROM audit_events').get().n,1);
  }finally{db.close()}
 });
+test('Account capabilities follow verified seller membership and immediately reflect revocation',async()=>{
+ const {db,env}=database(),seller=actor(db,env,{seller:true}),customer=actor(db,env),admin=actor(db,env,{admin:true});try{
+  assert.equal((await customer.call('/api/auth/me')).data.user.canSell,false);
+  assert.equal((await admin.call('/api/auth/me')).data.user.canSell,false,'Admin is not automatically a seller');
+  assert.equal((await seller.call('/api/auth/me')).data.user.canSell,true);
+  db.prepare('UPDATE users SET email_verified=0 WHERE id=?').run(seller.id);
+  assert.equal((await seller.call('/api/auth/me')).data.user.canSell,false);
+  db.prepare('UPDATE users SET email_verified=1 WHERE id=?').run(seller.id);
+  db.prepare('DELETE FROM seller_memberships WHERE user_id=?').run(seller.id);
+  assert.equal((await seller.call('/api/auth/me')).data.user.canSell,false);
+  assert.equal((await seller.call('/api/seller/listings')).status,403);
+ }finally{db.close()}
+});
+
 test('Only approved sellers write owned listings; strict prices, variants and moderation',async()=>{
  const {db,env}=database(),seller=actor(db,env,{seller:true}),other=actor(db,env,{seller:true}),customer=actor(db,env),admin=actor(db,env,{admin:true});try{
   assert.equal((await customer.call('/api/seller/listings',product)).status,403);

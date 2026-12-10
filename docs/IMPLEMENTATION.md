@@ -1,5 +1,28 @@
 # Marketplace implementation — 2026-12-03
 
+## Seller photos — 8 December 2026
+
+Connected the existing listing editor to private R2 through Catalog-owned upload, read and deletion endpoints. Sellers can preview JPEG/PNG/WebP images, save a normalized cover photo, retain it when editing, replace it or return to a representative image. Upload retries and failed listing saves recover without duplicating the upload. Draft photos remain private; public image access follows the current listing/seller visibility.
+
+New migration 0010 adds photo metadata, rate counters and ownership/cleanup triggers without changing migrations 0001–0009 or rebuilding existing tables. Worker cleanup handles replacements, abandoned uploads and failed deletes; release configuration includes its hourly trigger. See [R2.md](R2.md) for limits, security, recovery, exact local commands and pending online acceptance. All storage verification was local; no deployment or remote migration occurred.
+
+## R2 storage foundation — 8 December 2026
+
+The private `malchin-media` bucket now exists in Cloudflare (APAC, Standard). Local Wrangler and generated production release configuration expose it as `MEDIA`. Local R2 object operations, release guards, the unit suite, build and deployment dry run passed. No live Worker deployment or D1 migration occurred. Product-photo upload and controlled image serving remain application work; the listing image picker is unchanged. See [R2.md](R2.md) and [verification evidence](VERIFICATION.md).
+
+## Account and marketplace workspace — 8 December 2026
+
+Implemented locally in `malchin-figma-code` on `codex/marketplace-workspace`.
+
+- The header reflects the authenticated account. Approved sellers see their listings and incoming orders; customer purchase history remains available in the workspace. Login/signup and SMS verification keep the countryside scene. Verified accounts use a responsive dashboard.
+- An approved seller opening `#/account?view=onboarding` goes directly to `#/seller/listings`. Pending/rejected applications retain their status and recovery path. The approved screen no longer prints internal review notes such as the local fixture marker.
+- Account, listing and order pages share navigation, sans-serif headings, compact actions, status badges and mobile layouts. Listing summaries use actual server data. Images remain explicitly representative; this does not implement uploads or R2.
+- Listing editing groups product details, price/stock, fulfillment and publication. Dairy hides/disables livestock fields; unavailable delivery hides/disables its fee and saves zero. Server validation, membership/ownership and optimistic version checks remain authoritative.
+- `#/orders` shows submitted requests; `#/orders?tab=drafts` shows browser-local drafts. Creating a draft opens that tab directly. Drafts do not submit requests or reserve stock. Fulfillment buttons describe the action, with clear order status, receiver, delivery and unpaid information.
+- `/api/auth/me` adds `canSell`, composed by the Worker from verified Auth identity and Sellers membership. Browser navigation grants no permissions. A regression verifies loss of verification or membership removes this capability and seller access.
+
+No migrations, deployment bindings or production records changed. No push, merge or deployment was performed. [VERIFICATION.md](VERIFICATION.md) records executed checks and remaining limitations.
+
 ## Separate name fields — 6 December 2026
 
 Customer and seller signup now require separate `Овог` (`lastName`, family-name autofill) and `Нэр` (`firstName`, given-name autofill) inputs. Both are validated and stored separately in D1, and prefilled separately in seller onboarding. Applications retain their own name snapshot, including when a rejected application is edited. Display names remain composed in surname/given-name order for existing account, seller and administration views.
